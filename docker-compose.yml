@@ -34,8 +34,8 @@ services:
       - rabbitmq-data:/var/lib/rabbitmq
 
   minio:
-    image: minio/minio
-    command: server /data --console-address ":9001"
+    image: alpine/minio:latest-release
+    command: server /home/minio/data --console-address ":9001"
     environment:
       MINIO_ROOT_USER: minioadmin
       MINIO_ROOT_PASSWORD: minioadmin
@@ -44,12 +44,14 @@ services:
       - "9000:9000"
       - "9001:9001"
     volumes:
-      - minio-data:/data
+      - minio-data:/home/minio/data
 
   seq:
     image: datalust/seq
     environment:
       ACCEPT_EULA: "Y"
+      # Local dev only: no login required (Seq is a dev log viewer, not prod infra).
+      SEQ_FIRSTRUN_NOAUTHENTICATION: "true"
     ports:
       - "5341:5341"
       - "5342:80"

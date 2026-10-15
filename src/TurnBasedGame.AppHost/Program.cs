@@ -32,20 +32,30 @@ var rabbitmq = builder.AddRabbitMQ("rabbitmq", userName: rabbitUser, password: r
     .WithDataVolume();
 
 // MinIO is not a first-party Aspire integration; run it as a plain container.
+// The official `minio/minio` image was removed from Docker Hub (repo archived
+// 2026-04-25), so we use the Alpine-maintained build from the same AGPLv3 source.
+// The image runs as the `minio` user (uid 100), so the data dir must be writable
+// by it — mount the volume at /home/minio/data (NOT /data, which is root-owned).
 // MINIO_DEFAULT_BUCKETS auto-creates the identity-service bucket on first start
 // (identity only calls PutObjectAsync — it never creates the bucket itself).
-var minio = builder.AddContainer("minio", "minio/minio")
-    .WithArgs("server", "/data", "--console-address", ":9001")
+// The image runs as the `minio` user (uid 100), but the named volume is owned by
+// root — run as root so MinIO can write to /home/minio/data.
+var minio = builder.AddContainer("minio", "alpine/minio:latest-release")
+    .WithArgs("server", "/home/minio/data", "--console-address", ":9001")
     .WithEnvironment("MINIO_ROOT_USER", "minioadmin")
     .WithEnvironment("MINIO_ROOT_PASSWORD", "minioadmin")
     .WithEnvironment("MINIO_DEFAULT_BUCKETS", "identity-service")
+    .WithContainerRuntimeArgs("--user", "root")
     .WithHttpEndpoint(port: 9000, targetPort: 9000, name: "api")
     .WithHttpEndpoint(port: 9001, targetPort: 9001, name: "console")
-    .WithVolume("minio-data", "/data");
+    .WithVolume("minio-data", "/home/minio/data");
 
 // Seq: ingest on 5341 (matches Serilog.Sinks.Seq serverUrl), UI on 5342.
+// Seq requires an admin password on first run (or explicit opt-out of auth).
 var seq = builder.AddContainer("seq", "datalust/seq")
     .WithEnvironment("ACCEPT_EULA", "Y")
+    // Local dev only: no login required (Seq is a dev log viewer, not prod infra).
+    .WithEnvironment("SEQ_FIRSTRUN_NOAUTHENTICATION", "true")
     .WithHttpEndpoint(port: 5341, targetPort: 5341, name: "ingest")
     .WithHttpEndpoint(port: 5342, targetPort: 80, name: "ui")
     .WithVolume("seq-data", "/data");
@@ -60,8 +70,7 @@ var identity = builder.AddProject<Projects.IdentityService_Api>("identity")
     .WithEnvironment("ObjectStorage__AccessKey", "minioadmin")
     .WithEnvironment("ObjectStorage__SecretKey", "minioadmin")
     .WithHttpEndpoint(port: 5100)
-    .WaitFor(rabbitmq)
-    .WaitFor(minio);
+    .WaitFor(rabbitmq);
 
 var chat = builder.AddProject<Projects.ChatService_Api>("chat")
     .WithReference(chatDb, "Default")
