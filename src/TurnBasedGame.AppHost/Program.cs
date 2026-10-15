@@ -69,6 +69,7 @@ var identity = builder.AddProject<Projects.IdentityService_Api>("identity")
     .WithEnvironment("ObjectStorage__ServiceUrl", "http://localhost:9000")
     .WithEnvironment("ObjectStorage__AccessKey", "minioadmin")
     .WithEnvironment("ObjectStorage__SecretKey", "minioadmin")
+    .WithEnvironment("DevEmail__OutputPath", "d:\\_Projects\\turn-based-game-platform\\dev-emails")
     .WithHttpEndpoint(port: 5100)
     .WaitFor(rabbitmq);
 
