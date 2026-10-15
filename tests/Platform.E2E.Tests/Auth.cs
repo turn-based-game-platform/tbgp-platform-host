@@ -18,8 +18,10 @@ public static class Auth
     public const string RedirectUri = "http://localhost:5200/signin-oidc";
 
     /// <summary>
-    /// Registers a user, confirms their email (using the real token from the outbox),
-    /// and returns the userId.
+    /// Registers a user and confirms their email by "clicking" the confirmation link
+    /// that the dev file-based email sender wrote. This exercises the full path:
+    /// register → outbox → RabbitMQ → consumer → dev sender → file → confirm-email.
+    /// Returns the userId.
     /// </summary>
     public static async Task<Guid> RegisterAndConfirmAsync(
         ApiClient identity, string identityDb, string email, string password, string displayName)
@@ -31,12 +33,26 @@ public static class Auth
         var body = await register.Content.ReadFromJsonAsync<RegisterResponse>();
         var userId = body!.userId;
 
-        var token = await Db.ReadConfirmationTokenAsync(identityDb, userId);
-        var confirm = await identity.PostJsonAsync("/confirm-email", new { userId, token });
+        // Read the confirmation URL written by the dev email sender, then "click" it
+        // by POSTing userId + token to /confirm-email (the same call the frontend
+        // makes when the user opens the link).
+        var confirmationUrl = await Db.ReadLatestConfirmationUrlAsync(identityDb, email);
+        var (urlUserId, token) = ParseConfirmationUrl(confirmationUrl);
+
+        var confirm = await identity.PostJsonAsync("/confirm-email", new { userId = urlUserId, token });
         if (confirm.StatusCode != HttpStatusCode.OK)
             throw new InvalidOperationException($"Confirm-email failed: {(int)confirm.StatusCode}");
 
         return userId;
+    }
+
+    private static (Guid UserId, string Token) ParseConfirmationUrl(string url)
+    {
+        var uri = new Uri(url);
+        var query = System.Web.HttpUtility.ParseQueryString(uri.Query);
+        var userId = Guid.Parse(query["userId"]!);
+        var token = query["token"]!;
+        return (userId, token);
     }
 
     /// <summary>

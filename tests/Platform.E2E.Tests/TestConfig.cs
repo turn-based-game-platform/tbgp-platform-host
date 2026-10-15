@@ -18,11 +18,11 @@ public static class TestConfig
 
     public static string IdentityConnectionString => Env(
         "E2E_IDENTITY_DB",
-        "Host=localhost;Port=5432;Database=identity_service;Username=identity_service_user;Password=dev");
+        "Host=localhost;Port=5432;Database=identity_service;Username=postgres;Password=dev");
 
     public static string ChatConnectionString => Env(
         "E2E_CHAT_DB",
-        "Host=localhost;Port=5432;Database=chat_service;Username=chat_service_user;Password=dev");
+        "Host=localhost;Port=5432;Database=chat_service;Username=postgres;Password=dev");
 
     private static string Env(string name, string fallback)
     {

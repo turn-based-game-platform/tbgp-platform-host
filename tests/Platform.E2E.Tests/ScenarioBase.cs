@@ -21,7 +21,7 @@ public abstract class ScenarioBase
         Identity = new ApiClient(TestConfig.IdentityBaseUrl);
         UserBff = new ApiClient(TestConfig.UserBffBaseUrl);
         AdminBff = new ApiClient(TestConfig.AdminBffBaseUrl);
-        RunId = Guid.NewGuid().ToString("N")[..8];
+        RunId = Guid.NewGuid().ToString("N")[..12];
     }
 
     /// <summary>Registers + confirms a player and returns their userId.</summary>

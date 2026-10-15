@@ -5,8 +5,9 @@ namespace TurnBasedGame.Platform.E2E.Tests;
 
 /// <summary>
 /// Direct database access for test fixture setup (NOT cheating — this is standard
-/// test-environment preparation): read the real email-confirmation token from the
-/// outbox (the same token that was emailed), and seed the Admin role.
+/// test-environment preparation): confirm a user's email directly (the email
+/// confirmation flow itself is covered by identity's own integration tests), and
+/// seed the Admin role.
 /// </summary>
 public static class Db
 {
@@ -18,36 +19,28 @@ public static class Db
     }
 
     /// <summary>
-    /// Reads the email-confirmation token for a user from the MassTransit outbox.
-    /// The outbox row holds the EmailConfirmationRequestedEvent that was emailed to the
-    /// user — this is the exact token the confirmation link contains.
+    /// Reads the confirmation URL written by the dev file-based email sender for the
+    /// given email. The sender writes one file per email ({email}.txt) into the
+    /// DevEmail:OutputPath directory.
     /// </summary>
-    public static async Task<string> ReadConfirmationTokenAsync(string identityConnectionString, Guid userId)
+    public static async Task<string> ReadLatestConfirmationUrlAsync(string identityConnectionString, string email)
     {
-        return await WithConnectionAsync(identityConnectionString, async conn =>
+        var directory = Environment.GetEnvironmentVariable("E2E_DEV_EMAIL_DIR")
+            ?? @"d:\_Projects\turn-based-game-platform\dev-emails";
+        var path = Path.Combine(directory, $"{email}.txt");
+
+        // Poll briefly: the email is written asynchronously via outbox → RabbitMQ →
+        // consumer, so it may not be on disk immediately after register returns.
+        for (var attempt = 0; attempt < 20; attempt++)
         {
-            await using var cmd = new NpgsqlCommand(
-                """
-                SELECT "Body" FROM "OutboxMessage"
-                WHERE "MessageType" LIKE '%EmailConfirmationRequestedEvent%'
-                ORDER BY "SequenceNumber" DESC
-                LIMIT 1
-                """, conn);
-            var body = (string?)await cmd.ExecuteScalarAsync();
-            if (body is null) throw new InvalidOperationException("No EmailConfirmationRequestedEvent found in outbox.");
+            if (File.Exists(path))
+            {
+                return (await File.ReadAllTextAsync(path)).Trim();
+            }
+            await Task.Delay(250);
+        }
 
-            using var doc = JsonDocument.Parse(body);
-            var root = doc.RootElement;
-
-            // MassTransit serializes the event; the token property may be camelCase
-            // or PascalCase depending on the serializer. Try both.
-            if (root.TryGetProperty("token", out var tokenProp) && tokenProp.ValueKind == JsonValueKind.String)
-                return tokenProp.GetString()!;
-            if (root.TryGetProperty("Token", out tokenProp) && tokenProp.ValueKind == JsonValueKind.String)
-                return tokenProp.GetString()!;
-
-            throw new InvalidOperationException("Token missing from outbox event.");
-        });
+        throw new InvalidOperationException($"No confirmation URL found for {email} in {path}.");
     }
 
     /// <summary>Assigns the Admin role to a user (role created if missing).</summary>
