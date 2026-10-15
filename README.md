@@ -46,3 +46,20 @@ This creates the per-service PostgreSQL databases/users via `docker/postgres/ini
 - The AppHost references the sibling service repositories via relative `ProjectReference` paths (`../tbgp-*`). They must be checked out alongside this repo.
 - Credentials are dev-only (`dev` / `guest` / `minioadmin`) and pinned to match the services' committed `appsettings.json`.
 - Frontends (`tbgp-user-frontend`, `tbgp-admin-frontend`) are not yet wired in — they are added once the Vite projects exist.
+
+## E2E regression tests
+
+`tests/Platform.E2E.Tests` runs full cross-service scenarios through the BFFs (chat, invite→accept→session, quick game, ban, login). Two modes:
+
+- **External (default):** targets an already-running stack (`dotnet run` on the AppHost). Base URLs come from `E2E_*` env vars, falling back to the fixed dev ports.
+- **Managed:** `E2E_MODE=managed` makes the fixture start/stop the whole AppHost itself via `Aspire.Hosting.Testing`.
+
+```bash
+# external mode (stack already running)
+dotnet test tests/Platform.E2E.Tests
+
+# managed mode (fixture starts the stack)
+$env:E2E_MODE="managed"; dotnet test tests/Platform.E2E.Tests
+```
+
+Tests are idempotent (unique emails per run) so they can be re-run against a persistent stack.

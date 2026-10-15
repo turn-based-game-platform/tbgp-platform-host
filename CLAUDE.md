@@ -14,6 +14,7 @@ Brings up the full platform locally with one command: infrastructure containers 
 ## Structure
 ```
 src/TurnBasedGame.AppHost/   # AppHost project (Program.cs = service graph)
+tests/Platform.E2E.Tests/    # E2E regression suite (through the BFFs)
 docker/postgres/init.sql     # per-service DB/user creation (docker-compose path)
 docker-compose.yml           # infrastructure-only alternative
 ```
@@ -26,6 +27,11 @@ docker-compose.yml           # infrastructure-only alternative
 - **MinIO** is a plain `AddContainer` (no first-party Aspire integration). `MINIO_DEFAULT_BUCKETS=identity-service` auto-creates the bucket (identity only calls `PutObjectAsync`).
 - **Seq** ingest on 5341 (matches `Serilog.Sinks.Seq` `serverUrl`), UI on 5342.
 - Frontends are wired in later (Step B) once the Vite projects exist.
+
+## E2E tests
+- `tests/Platform.E2E.Tests` runs cross-service scenarios through the BFFs (chat, invite→accept→session, quick game, ban, login).
+- **External mode (default):** targets a running stack; base URLs from `E2E_*` env vars (fallback: fixed dev ports). **Managed mode:** `E2E_MODE=managed` starts/stops the AppHost via `Aspire.Hosting.Testing`.
+- Tests are idempotent (unique emails per run). Do NOT run them in CI by default — they need a full stack + Docker.
 
 ## Forbidden
 - Do NOT switch RabbitMQ → Kafka, or upgrade MassTransit to v9 (license — see HANDOFF).
