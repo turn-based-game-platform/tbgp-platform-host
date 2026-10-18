@@ -51,7 +51,7 @@ public static class Db
             // Ensure the Admin role exists.
             await using (var roleCmd = new NpgsqlCommand(
                 """
-                INSERT INTO "AspNetRoles" ("Id", "Name", "NormalizedName", "ConcurrencyToken")
+                INSERT INTO "AspNetRoles" ("Id", "Name", "NormalizedName", "ConcurrencyStamp")
                 SELECT @roleId, 'Admin', 'ADMIN', @token
                 WHERE NOT EXISTS (SELECT 1 FROM "AspNetRoles" WHERE "NormalizedName" = 'ADMIN')
                 """, conn))
