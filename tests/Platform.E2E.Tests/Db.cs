@@ -43,6 +43,27 @@ public static class Db
         throw new InvalidOperationException($"No confirmation URL found for {email} in {path}.");
     }
 
+    /// <summary>
+    /// Resolves the PlayerProfile.Id (the identifier used by player-facing and admin
+    /// routes, e.g. <c>/players/{id}/ban</c>) for a given Identity UserId (the
+    /// identifier returned by <c>/register</c>). These are distinct GUIDs.
+    /// </summary>
+    public static Task<Guid> GetPlayerProfileIdAsync(string identityConnectionString, Guid userId)
+    {
+        return WithConnectionAsync(identityConnectionString, async conn =>
+        {
+            await using var cmd = new NpgsqlCommand(
+                """SELECT "Id" FROM "player_profiles" WHERE "UserId" = @userId""", conn);
+            cmd.Parameters.AddWithValue("userId", userId);
+            var result = await cmd.ExecuteScalarAsync();
+            if (result is null)
+            {
+                throw new InvalidOperationException($"No PlayerProfile found for UserId {userId}.");
+            }
+            return (Guid)result;
+        });
+    }
+
     /// <summary>Assigns the Admin role to a user (role created if missing).</summary>
     public static async Task SeedAdminRoleAsync(string identityConnectionString, Guid userId)
     {

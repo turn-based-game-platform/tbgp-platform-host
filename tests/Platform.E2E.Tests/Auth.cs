@@ -107,8 +107,25 @@ public static class Auth
         if (loginPost.StatusCode != HttpStatusCode.Redirect)
             throw new InvalidOperationException($"Identity login failed: {(int)loginPost.StatusCode}");
 
+        // On success, Identity redirects to the (absolute) authorize URL echoed back
+        // via returnUrl. On failure (bad credentials, unconfirmed email, banned), it
+        // redirects to its OWN relative "/login?error=invalid&...". Resolving that
+        // relative URL against the BFF's BaseAddress (as a naive GetAsync would) would
+        // accidentally hit the BFF's own /login endpoint, which restarts a fresh OIDC
+        // challenge and makes an outright login failure look like a successful flow.
+        // Detect and fail fast instead.
+        var postLoginLocation = loginPost.Headers.Location!;
+        var resolvedLocation = postLoginLocation.IsAbsoluteUri
+            ? postLoginLocation
+            : new Uri(new Uri(identityLoginUrl), postLoginLocation);
+        if (resolvedLocation.AbsolutePath.Equals("/login", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException(
+                $"Identity rejected the login (redirected to {resolvedLocation}) — invalid credentials, unconfirmed email, or banned account.");
+        }
+
         // 5. Follow the redirect back to authorize → 302 to BFF /signin-oidc?code=...
-        var authorize2 = await client.GetAsync(loginPost.Headers.Location!.ToString());
+        var authorize2 = await client.GetAsync(resolvedLocation);
         if (authorize2.StatusCode != HttpStatusCode.Redirect)
             throw new InvalidOperationException($"Authorize (post-login) did not redirect: {(int)authorize2.StatusCode}");
         var signinUrl = authorize2.Headers.Location!.ToString();

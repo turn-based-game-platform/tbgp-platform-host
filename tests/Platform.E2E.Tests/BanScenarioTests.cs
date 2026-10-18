@@ -19,9 +19,12 @@ public sealed class BanScenarioTests : ScenarioBase
 
         // 1. Register + confirm a player and an admin.
         TestLog.Step(1, 5, "register + confirm player and admin");
-        var playerId = await RegisterPlayerAsync($"player-{RunId}@test.com", "Player");
+        var playerUserId = await RegisterPlayerAsync($"player-{RunId}@test.com", "Player");
         var adminId = await RegisterPlayerAsync($"admin-{RunId}@test.com", "Admin");
-        TestLog.Pass($"player={playerId}, admin={adminId}");
+        // The ban route's {id} is PlayerProfile.Id, not the Identity UserId returned
+        // by /register — these are distinct GUIDs (see Db.GetPlayerProfileIdAsync).
+        var playerId = await Db.GetPlayerProfileIdAsync(TestConfig.IdentityConnectionString, playerUserId);
+        TestLog.Pass($"player={playerId} (userId={playerUserId}), admin={adminId}");
 
         // 2. Grant the Admin role to the admin (fixture setup).
         TestLog.Step(2, 5, "grant Admin role to admin");
