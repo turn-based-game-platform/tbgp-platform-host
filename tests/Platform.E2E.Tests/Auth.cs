@@ -46,6 +46,9 @@ public static class Auth
         return userId;
     }
 
+    private static string Truncate(string s, int max) =>
+        s.Length <= max ? s : s[..max] + "…";
+
     private static (Guid UserId, string Token) ParseConfirmationUrl(string url)
     {
         var uri = new Uri(url);
@@ -83,16 +86,22 @@ public static class Auth
         // 3. GET Identity /login → obtain anti-forgery token + cookie.
         var loginPage = await client.GetAsync(identityLoginUrl);
         var html = await loginPage.Content.ReadAsStringAsync();
+        TestLog.Logger.Information(
+            "    [login step 3] status={Status} url={Url} html={Html}",
+            (int)loginPage.StatusCode, identityLoginUrl, Truncate(html, 500));
         var antiforgery = Pkce.ExtractAntiforgeryToken(html);
 
         // 4. POST Identity /login (credentials + anti-forgery) → 302 back to authorize.
+        // The returnUrl must be echoed back (it is the original authorize request),
+        // otherwise the login endpoint redirects to "/" instead of the authorize URL.
+        var returnUrl = System.Web.HttpUtility.ParseQueryString(new Uri(identityLoginUrl).Query)["returnUrl"]!;
         var loginPost = await client.PostAsync(
             identityLoginUrl,
             new FormUrlEncodedContent(
             [
                 new("email", email),
                 new("password", password),
-                new("returnUrl", "/"),
+                new("returnUrl", returnUrl),
                 new("__RequestVerificationToken", antiforgery)
             ]));
         if (loginPost.StatusCode != HttpStatusCode.Redirect)
@@ -107,7 +116,13 @@ public static class Auth
         // 6. BFF /signin-oidc → exchanges code, stores tokens, sets session cookie → 302 /.
         var signin = await client.GetAsync(signinUrl);
         if (signin.StatusCode != HttpStatusCode.Redirect)
+        {
+            var signinBody = await signin.Content.ReadAsStringAsync();
+            TestLog.Logger.Information(
+                "    [signin step 6] status={Status} url={Url} body={Body}",
+                (int)signin.StatusCode, signinUrl, Truncate(signinBody, 500));
             throw new InvalidOperationException($"BFF /signin-oidc failed: {(int)signin.StatusCode}");
+        }
 
         return client;
     }
