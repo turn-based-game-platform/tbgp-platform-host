@@ -94,11 +94,13 @@ var notification = builder.AddProject<Projects.NotificationService_Api>("notific
 
 var userBff = builder.AddProject<Projects.UserBffService_Api>("user-bff")
     .WithHttpEndpoint(port: 5200)
+    .WithReference(redis)
     .WaitFor(redis)
     .WaitFor(identity);
 
 var adminBff = builder.AddProject<Projects.AdminBffService_Api>("admin-bff")
     .WithHttpEndpoint(port: 5300)
+    .WithReference(redis)
     .WaitFor(redis)
     .WaitFor(identity);
 
