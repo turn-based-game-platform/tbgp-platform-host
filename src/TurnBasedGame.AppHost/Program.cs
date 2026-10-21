@@ -77,8 +77,10 @@ var identity = builder.AddProject<Projects.IdentityService_Api>("identity")
 
 var chat = builder.AddProject<Projects.ChatService_Api>("chat")
     .WithReference(chatDb, "Default")
+    .WithReference(redis)
     .WithHttpEndpoint(port: 5101)
-    .WaitFor(rabbitmq);
+    .WaitFor(rabbitmq)
+    .WaitFor(redis);
 
 var game = builder.AddProject<Projects.GameService_Api>("game")
     .WithReference(gameDb, "Default")
