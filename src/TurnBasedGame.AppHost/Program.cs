@@ -82,8 +82,10 @@ var chat = builder.AddProject<Projects.ChatService_Api>("chat")
 
 var game = builder.AddProject<Projects.GameService_Api>("game")
     .WithReference(gameDb, "Default")
+    .WithReference(redis)
     .WithHttpEndpoint(port: 5102)
-    .WaitFor(rabbitmq);
+    .WaitFor(rabbitmq)
+    .WaitFor(redis);
 
 var notification = builder.AddProject<Projects.NotificationService_Api>("notification")
     .WithReference(notificationDb, "Default")
