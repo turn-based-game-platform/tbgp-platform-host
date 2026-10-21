@@ -66,12 +66,14 @@ var seq = builder.AddContainer("seq", "datalust/seq")
 
 var identity = builder.AddProject<Projects.IdentityService_Api>("identity")
     .WithReference(identityDb, "Default")
+    .WithReference(redis)
     .WithEnvironment("ObjectStorage__ServiceUrl", "http://localhost:9000")
     .WithEnvironment("ObjectStorage__AccessKey", "minioadmin")
     .WithEnvironment("ObjectStorage__SecretKey", "minioadmin")
     .WithEnvironment("DevEmail__OutputPath", "d:\\_Projects\\turn-based-game-platform\\dev-emails")
     .WithHttpEndpoint(port: 5100)
-    .WaitFor(rabbitmq);
+    .WaitFor(rabbitmq)
+    .WaitFor(redis);
 
 var chat = builder.AddProject<Projects.ChatService_Api>("chat")
     .WithReference(chatDb, "Default")
