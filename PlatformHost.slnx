@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/TurnBasedGame.AppHost/TurnBasedGame.AppHost.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Platform.E2E.Tests/Platform.E2E.Tests.csproj" />
+  </Folder>
+</Solution>
