@@ -28,7 +28,9 @@ public static class Auth
     {
         var register = await identity.PostJsonAsync("/register", new { email, password, displayName });
         if (register.StatusCode != HttpStatusCode.OK)
+        {
             throw new InvalidOperationException($"Register failed: {(int)register.StatusCode}");
+        }
 
         var body = await register.Content.ReadFromJsonAsync<RegisterResponse>();
         var userId = body!.userId;
@@ -41,7 +43,9 @@ public static class Auth
 
         var confirm = await identity.PostJsonAsync("/confirm-email", new { userId = urlUserId, token });
         if (confirm.StatusCode != HttpStatusCode.OK)
+        {
             throw new InvalidOperationException($"Confirm-email failed: {(int)confirm.StatusCode}");
+        }
 
         return userId;
     }
@@ -74,13 +78,19 @@ public static class Auth
         // 1. BFF /login → 302 to Identity /connect/authorize.
         var login = await client.GetAsync("/login");
         if (login.StatusCode != HttpStatusCode.Redirect)
+        {
             throw new InvalidOperationException($"BFF /login did not redirect: {(int)login.StatusCode}");
+        }
+
         var authorizeUrl = login.Headers.Location!.ToString();
 
         // 2. Follow the authorize redirect (against Identity) → 302 to Identity /login.
         var authorize = await client.GetAsync(authorizeUrl);
         if (authorize.StatusCode != HttpStatusCode.Redirect)
+        {
             throw new InvalidOperationException($"Authorize did not redirect to login: {(int)authorize.StatusCode}");
+        }
+
         var identityLoginUrl = authorize.Headers.Location!.ToString();
 
         // 3. GET Identity /login → obtain anti-forgery token + cookie.
@@ -105,7 +115,9 @@ public static class Auth
                 new("__RequestVerificationToken", antiforgery)
             ]));
         if (loginPost.StatusCode != HttpStatusCode.Redirect)
+        {
             throw new InvalidOperationException($"Identity login failed: {(int)loginPost.StatusCode}");
+        }
 
         // On success, Identity redirects to the (absolute) authorize URL echoed back
         // via returnUrl. On failure (bad credentials, unconfirmed email, banned), it
@@ -127,7 +139,10 @@ public static class Auth
         // 5. Follow the redirect back to authorize → 302 to BFF /signin-oidc?code=...
         var authorize2 = await client.GetAsync(resolvedLocation);
         if (authorize2.StatusCode != HttpStatusCode.Redirect)
+        {
             throw new InvalidOperationException($"Authorize (post-login) did not redirect: {(int)authorize2.StatusCode}");
+        }
+
         var signinUrl = authorize2.Headers.Location!.ToString();
 
         // 6. BFF /signin-oidc → exchanges code, stores tokens, sets session cookie → 302 /.

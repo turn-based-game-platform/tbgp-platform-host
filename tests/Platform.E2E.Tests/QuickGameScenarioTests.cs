@@ -74,7 +74,9 @@ public sealed class QuickGameScenarioTests : ScenarioBase
             {
                 var sessions = await response.Content.ReadFromJsonAsync<List<GameSessionDto>>();
                 if (sessions is { Count: > 0 })
+                {
                     return sessions[0];
+                }
             }
             await Task.Delay(500);
         }

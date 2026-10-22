@@ -93,7 +93,11 @@ public static class Pkce
     {
         const string marker = "name=\"__RequestVerificationToken\" value=\"";
         var start = html.IndexOf(marker, StringComparison.Ordinal);
-        if (start < 0) throw new InvalidOperationException("Anti-forgery token not found in login form.");
+        if (start < 0)
+        {
+            throw new InvalidOperationException("Anti-forgery token not found in login form.");
+        }
+
         start += marker.Length;
         var end = html.IndexOf('"', start);
         return html[start..end];
