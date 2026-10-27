@@ -26,7 +26,8 @@ docker-compose.yml           # infrastructure-only alternative
 - **PostgreSQL password = `dev`** — pinned via `AddParameter` so the data volume survives restarts.
 - **MinIO** is a plain `AddContainer` (no first-party Aspire integration). `MINIO_DEFAULT_BUCKETS=identity-service` auto-creates the bucket (identity only calls `PutObjectAsync`).
 - **Seq** ingest on 5341 (matches `Serilog.Sinks.Seq` `serverUrl`), UI on 5342.
-- Frontends are wired in later (Step B) once the Vite projects exist.
+- Frontends are wired in once the Vite projects exist (frontend phase).
+- Commits: `type(scope): description`, single line, no body, no co-author; scope = `apphost`, `e2e`, `compose`, `deps`.
 
 ## E2E tests
 - `tests/Platform.E2E.Tests` runs cross-service scenarios through the BFFs (chat, invite→accept→session, quick game, ban, login).
