@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **E2E registers through the Identity Service's pages:** the registration page (with its anti-forgery token), then the link of the email the dev sender wrote — opened as a browser would, on the Identity Service's own confirmation page. The JSON `/register` and `/confirm-email` it used are gone.
+
 ## [0.1.0] - 2026-10-25
 
 Baseline — the functionally-complete, green orchestration at the start of continuous changelog tracking.
