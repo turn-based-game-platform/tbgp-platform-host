@@ -71,6 +71,10 @@ var identity = builder.AddProject<Projects.IdentityService_Api>("identity")
     .WithEnvironment("ObjectStorage__AccessKey", "minioadmin")
     .WithEnvironment("ObjectStorage__SecretKey", "minioadmin")
     .WithEnvironment("DevEmail__OutputPath", "d:\\_Projects\\turn-based-game-platform\\dev-emails")
+    // Every E2E player registers and signs in from this machine's one address: the attempt limits per client
+    // address would stop the suite after a few players. The limits themselves are proven in identity's tests.
+    .WithEnvironment("Auth__SignInLimit__PermitLimit", "10000")
+    .WithEnvironment("Auth__RegistrationLimit__PermitLimit", "10000")
     .WithHttpEndpoint(port: 5100)
     .WaitFor(rabbitmq)
     .WaitFor(redis);
