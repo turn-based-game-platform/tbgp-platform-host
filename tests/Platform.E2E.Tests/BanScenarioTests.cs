@@ -21,8 +21,8 @@ public sealed class BanScenarioTests : ScenarioBase
         TestLog.Step(1, 5, "register + confirm player and admin");
         var playerUserId = await RegisterPlayerAsync($"player-{RunId}@test.com", "Player");
         var adminId = await RegisterPlayerAsync($"admin-{RunId}@test.com", "Admin");
-        // The ban route's {id} is PlayerProfile.Id, not the Identity UserId returned
-        // by /register — these are distinct GUIDs (see Db.GetPlayerProfileIdAsync).
+        // The ban route's {id} is PlayerProfile.Id, not the Identity UserId of
+        // the registration — these are distinct GUIDs (see Db.GetPlayerProfileIdAsync).
         var playerId = await Db.GetPlayerProfileIdAsync(TestConfig.IdentityConnectionString, playerUserId);
         TestLog.Pass($"player={playerId} (userId={playerUserId}), admin={adminId}");
 

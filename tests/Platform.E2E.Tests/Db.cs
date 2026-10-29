@@ -46,7 +46,7 @@ public static class Db
     /// <summary>
     /// Resolves the PlayerProfile.Id (the identifier used by player-facing and admin
     /// routes, e.g. <c>/players/{id}/ban</c>) for a given Identity UserId (the
-    /// identifier returned by <c>/register</c>). These are distinct GUIDs.
+    /// identifier the confirmation link carries). These are distinct GUIDs.
     /// </summary>
     public static Task<Guid> GetPlayerProfileIdAsync(string identityConnectionString, Guid userId)
     {
