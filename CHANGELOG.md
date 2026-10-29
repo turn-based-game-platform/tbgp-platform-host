@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **E2E registers through the Identity Service's pages:** the registration page (with its anti-forgery token), then the link of the email the dev sender wrote — opened as a browser would, on the Identity Service's own confirmation page. The JSON `/register` and `/confirm-email` it used are gone.
+- **The local stack lifts the Identity Service's attempt limits per client address** (sign-in, registration): every E2E player comes from this machine's one address. The limits are proven in the Identity Service's own tests.
 
 ## [0.1.0] - 2026-10-25
 
