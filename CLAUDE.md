@@ -32,7 +32,7 @@ docker-compose.yml           # infrastructure-only alternative
 - Commits: `type(scope): description`, single line, no body, no co-author; scope = `apphost`, `e2e`, `compose`, `deps`.
 
 ## E2E tests
-- `tests/Platform.E2E.Tests` runs cross-service scenarios through the BFFs (chat, invite→accept→session, quick game, ban, login).
+- `tests/Platform.E2E.Tests` runs cross-service scenarios through the BFFs (chat and soft-delete, a game from an invite, ban and deactivation, the owner and admins, access, an admin's game actions and the systems overview, pushes and one trace across the broker). Admins are made through the seeded dev owner over the API; no scenario touches a database.
 - **External mode (default):** targets a running stack; base URLs from `E2E_*` env vars (fallback: fixed dev ports). **Managed mode:** `E2E_MODE=managed` starts/stops the AppHost via `Aspire.Hosting.Testing`.
 - Tests are idempotent (unique emails per run). Do NOT run them in CI by default — they need a full stack + Docker.
 
