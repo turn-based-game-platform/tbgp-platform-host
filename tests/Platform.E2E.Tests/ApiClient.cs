@@ -95,7 +95,7 @@ public static class Pkce
         var start = html.IndexOf(marker, StringComparison.Ordinal);
         if (start < 0)
         {
-            throw new InvalidOperationException("Anti-forgery token not found in login form.");
+            throw new InvalidOperationException("Anti-forgery token not found in the form.");
         }
 
         start += marker.Length;
@@ -105,4 +105,3 @@ public static class Pkce
 }
 
 public sealed record TokenResponse(string access_token, string? refresh_token);
-public sealed record RegisterResponse(Guid userId);
