@@ -1,13 +1,19 @@
+using System.Net.Http.Json;
+using FluentAssertions;
 using NUnit.Framework;
 
 namespace TurnBasedGame.Platform.E2E.Tests;
 
 /// <summary>
-/// Base class for scenario fixtures. Provides the HTTP clients and a unique run id so
-/// tests are idempotent across repeated runs against a persistent stack.
+/// Base class for scenario fixtures: the clients, a unique run id so tests are idempotent across repeated runs
+/// against a persistent stack, and the steps several scenarios share.
 /// </summary>
 public abstract class ScenarioBase
 {
+    private const string Password = "Password123";
+    private const string OwnerEmail = "owner@test.com";
+    private static readonly TimeSpan AsyncOutcomeTimeout = TimeSpan.FromSeconds(30);
+
     protected ApiClient Identity { get; private set; } = null!;
     protected ApiClient UserBff { get; private set; } = null!;
     protected ApiClient AdminBff { get; private set; } = null!;
@@ -24,15 +30,116 @@ public abstract class ScenarioBase
         RunId = Guid.NewGuid().ToString("N")[..12];
     }
 
-    /// <summary>Registers + confirms a player and returns their userId.</summary>
+    /// <summary>Registers + confirms a player and returns their account id; a name is one account's, so the run's id joins it.</summary>
     protected Task<Guid> RegisterPlayerAsync(string email, string displayName) =>
-        Auth.RegisterAndConfirmAsync(Identity, TestConfig.IdentityConnectionString, email, "Password123", displayName);
+        Auth.RegisterAndConfirmAsync(Identity, email, Password, $"{displayName}-{RunId}");
 
-    /// <summary>Logs a player in through the BFF, returning a cookie-carrying client.</summary>
-    protected Task<HttpClient> LoginAsync(string email) =>
-        Auth.LoginThroughBffAsync(Identity, UserBff, email, "Password123");
+    protected Task<BffClient> LoginAsync(string email) => Auth.LoginThroughBffAsync(UserBff, email, Password);
 
-    /// <summary>Logs an admin in through the Admin BFF, returning a cookie-carrying client.</summary>
-    protected Task<HttpClient> LoginAdminAsync(string email) =>
-        Auth.LoginThroughBffAsync(Identity, AdminBff, email, "Password123");
+    protected Task<BffClient> LoginAdminAsync(string email) => Auth.LoginThroughBffAsync(AdminBff, email, Password);
+
+    protected Task<BffClient> LoginOwnerAsync() => LoginAdminAsync(OwnerEmail);
+
+    /// <summary>Whether a sign-in through this BFF ends in a session that answers <paramref name="probePath"/>.</summary>
+    protected static async Task<bool> CanSignInAsync(ApiClient bff, string email, string probePath)
+    {
+        try
+        {
+            using var client = await Auth.LoginThroughBffAsync(bff, email, Password);
+            return (await client.GetAsync(probePath)).IsSuccessStatusCode;
+        }
+        catch (InvalidOperationException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>The id of a player's profile, which the admin routes take (the account id is another one).</summary>
+    protected async Task<Guid> ProfileIdAsync(string email)
+    {
+        using var player = await LoginAsync(email);
+        return (await ReadOkAsync<Profile>(await player.GetAsync("/api/players/me"))).Id;
+    }
+
+    /// <summary>Registers a player and has the owner make them an admin; returns their address.</summary>
+    protected async Task<string> RegisterAdminAsync(string name)
+    {
+        var email = $"{name}-{RunId}@test.com";
+        await RegisterPlayerAsync(email, name);
+        var profileId = await ProfileIdAsync(email);
+
+        using var owner = await LoginOwnerAsync();
+        await EnsureOkAsync(await owner.PostAsync($"/api/admin/players/{profileId}/grant-admin", null));
+        return email;
+    }
+
+    protected static async Task<Guid> StartConversationAsync(HttpClient initiator, Guid otherPlayerId)
+    {
+        var response = await initiator.PostAsJsonAsync("/api/conversations", new { otherPlayerId });
+        return (await ReadOkAsync<ConversationCreated>(response)).ConversationId;
+    }
+
+    protected static async Task<Guid> InviteAsync(HttpClient inviter, Guid conversationId, Guid inviteeId)
+    {
+        var response = await inviter.PostAsJsonAsync($"/api/conversations/{conversationId}/invites", new { inviteeId });
+        return (await ReadOkAsync<InviteCreated>(response)).InviteId;
+    }
+
+    /// <summary>Invite, accept, and wait for the session the accepted invite creates through the broker.</summary>
+    protected static async Task<Guid> StartGameAsync(HttpClient inviter, HttpClient invitee, Guid inviteeId)
+    {
+        var conversationId = await StartConversationAsync(inviter, inviteeId);
+        var inviteId = await InviteAsync(inviter, conversationId, inviteeId);
+        await EnsureOkAsync(await invitee.PostAsync($"/api/invites/{inviteId}/accept", null));
+
+        var session = await EventuallyAsync(
+            async () => (await ReadOkAsync<Page<SessionView>>(await invitee.GetAsync("/api/sessions/mine"))).Items.FirstOrDefault(),
+            "the session the accepted invite creates");
+        return session.Id;
+    }
+
+    protected static async Task<SessionView> ReadSessionAsync(HttpClient player, Guid sessionId) =>
+        await ReadOkAsync<SessionView>(await player.GetAsync($"/api/sessions/{sessionId}"));
+
+    protected static async Task MakeTurnAsync(HttpClient player, Guid sessionId, string action) =>
+        await EnsureOkAsync(await player.PostAsJsonAsync($"/api/sessions/{sessionId}/turns", new { action }));
+
+    protected static async Task EnsureOkAsync(HttpResponseMessage response)
+    {
+        var body = await response.Content.ReadAsStringAsync();
+        response.IsSuccessStatusCode.Should().BeTrue($"{(int)response.StatusCode} {response.RequestMessage?.RequestUri}: {body}");
+    }
+
+    protected static async Task<T> ReadOkAsync<T>(HttpResponseMessage response)
+    {
+        await EnsureOkAsync(response);
+        return (await response.Content.ReadFromJsonAsync<T>())!;
+    }
+
+    protected static async Task<T> EventuallyAsync<T>(Func<Task<T?>> read, string what)
+        where T : class
+    {
+        var deadline = DateTime.UtcNow + AsyncOutcomeTimeout;
+        while (DateTime.UtcNow < deadline)
+        {
+            if (await read() is { } value)
+            {
+                return value;
+            }
+
+            await Task.Delay(250);
+        }
+
+        throw new TimeoutException($"Timed out waiting for {what}.");
+    }
+
+    protected sealed record Page<T>(List<T> Items);
+
+    protected sealed record SessionView(Guid Id, string Status, Guid? CurrentTurnParticipantId, int CurrentStepNumber, string? EndKind);
+
+    private sealed record Profile(Guid Id);
+
+    private sealed record ConversationCreated(Guid ConversationId);
+
+    private sealed record InviteCreated(Guid InviteId);
 }

@@ -2,28 +2,29 @@ using System.Net;
 
 namespace TurnBasedGame.Platform.E2E.Tests;
 
+/// <summary>A signed-in client of a BFF: it holds the session cookie and sends the header every <c>/api</c> request needs.</summary>
+public sealed class BffClient(HttpClientHandler handler) : HttpClient(handler)
+{
+    public CookieContainer Cookies => handler.CookieContainer;
+}
+
 /// <summary>
 /// Auth helpers for the E2E suite. Two flows:
 ///   - RegisterAndConfirmAsync: register on the Identity Service's page + open the link of the email it sent.
 ///   - LoginThroughBffAsync: full BFF login (Authorization Code + PKCE via the BFF),
-///     returning an HttpClient that carries the BFF session cookie. This is the only
+///     returning a client that carries the BFF session cookie. This is the only
 ///     way to call proxied endpoints, since the BFF propagates the token from its
 ///     Redis session (not from a client-supplied Bearer header).
 /// </summary>
 public static class Auth
 {
-    public const string ClientId = "user-bff";
-    public const string ClientSecret = "dev-secret-change-me";
-    public const string RedirectUri = "http://localhost:5200/signin-oidc";
-
     /// <summary>
     /// Registers a user on the Identity Service's registration page and confirms their email by opening the
     /// link that the dev file-based email sender wrote, as a browser would. This exercises the full path:
     /// register page → outbox → RabbitMQ → consumer → dev sender → file → the link (GET) → sign-in page.
     /// Returns the userId (the link carries it).
     /// </summary>
-    public static async Task<Guid> RegisterAndConfirmAsync(
-        ApiClient identity, string identityDb, string email, string password, string displayName)
+    public static async Task<Guid> RegisterAndConfirmAsync(ApiClient identity, string email, string password, string displayName)
     {
         // The page first: it sets the anti-forgery cookie and carries the token its form must post back.
         var page = await identity.GetAsync("/register");
@@ -42,10 +43,10 @@ public static class Auth
         }
 
         // The link points at the Identity Service's own confirmation page; it confirms and leads on to sign-in.
-        var confirmationUrl = await Db.ReadLatestConfirmationUrlAsync(identityDb, email);
+        var confirmationUrl = await DevEmails.ReadConfirmationLinkAsync(email);
         var confirm = await identity.GetAsync(confirmationUrl);
         if (confirm.StatusCode != HttpStatusCode.Redirect
-            || !confirm.Headers.Location!.OriginalString.StartsWith("/login?confirmed=true", StringComparison.Ordinal))
+            || !confirm.Headers.Location!.OriginalString.StartsWith("/login", StringComparison.Ordinal))
         {
             throw new InvalidOperationException($"The confirmation link failed: {(int)confirm.StatusCode} → {confirm.Headers.Location}");
         }
@@ -54,21 +55,18 @@ public static class Auth
         return Guid.Parse(userId);
     }
 
-    private static string Truncate(string s, int max) =>
-        s.Length <= max ? s : s[..max] + "…";
-
     /// <summary>
-    /// Performs the full BFF login flow and returns an HttpClient carrying the BFF
+    /// Performs the full BFF login flow and returns a client carrying the BFF
     /// session cookie. The flow: BFF /login → Identity /connect/authorize → Identity
     /// /login (cookie + anti-forgery) → authorize redirect (code) → BFF /signin-oidc
     /// (exchanges code, stores tokens in Redis, sets session cookie).
     /// </summary>
-    public static async Task<HttpClient> LoginThroughBffAsync(
-        ApiClient identity, ApiClient bff, string email, string password)
+    public static async Task<BffClient> LoginThroughBffAsync(ApiClient bff, string email, string password)
     {
         // A cookie-aware client that does NOT auto-follow redirects (we drive the flow).
         var handler = new HttpClientHandler { AllowAutoRedirect = false, UseCookies = true };
-        var client = new HttpClient(handler) { BaseAddress = new Uri(bff.BaseUrl + "/") };
+        var client = new BffClient(handler) { BaseAddress = new Uri(bff.BaseUrl + "/") };
+        client.DefaultRequestHeaders.Add("X-CSRF", "1");
 
         // 1. BFF /login → 302 to Identity /connect/authorize.
         var login = await client.GetAsync("/login");
@@ -86,15 +84,13 @@ public static class Auth
             throw new InvalidOperationException($"Authorize did not redirect to login: {(int)authorize.StatusCode}");
         }
 
-        var identityLoginUrl = authorize.Headers.Location!.ToString();
+        var identityLoginUrl = authorize.Headers.Location!.IsAbsoluteUri
+            ? authorize.Headers.Location.ToString()
+            : new Uri(new Uri(authorizeUrl), authorize.Headers.Location).ToString();
 
         // 3. GET Identity /login → obtain anti-forgery token + cookie.
         var loginPage = await client.GetAsync(identityLoginUrl);
-        var html = await loginPage.Content.ReadAsStringAsync();
-        TestLog.Logger.Information(
-            "    [login step 3] status={Status} url={Url} html={Html}",
-            (int)loginPage.StatusCode, identityLoginUrl, Truncate(html, 500));
-        var antiforgery = Pkce.ExtractAntiforgeryToken(html);
+        var antiforgery = Pkce.ExtractAntiforgeryToken(await loginPage.Content.ReadAsStringAsync());
 
         // 4. POST Identity /login (credentials + anti-forgery) → 302 back to authorize.
         // The returnUrl must be echoed back (it is the original authorize request, a local path),
@@ -109,6 +105,7 @@ public static class Auth
                 new("returnUrl", returnUrl),
                 new("__RequestVerificationToken", antiforgery)
             ]));
+
         // A refused sign-in (bad credentials, unconfirmed email, banned) answers the page again with a 400.
         if (loginPost.StatusCode != HttpStatusCode.Redirect)
         {
@@ -135,11 +132,8 @@ public static class Auth
         var signin = await client.GetAsync(signinUrl);
         if (signin.StatusCode != HttpStatusCode.Redirect)
         {
-            var signinBody = await signin.Content.ReadAsStringAsync();
-            TestLog.Logger.Information(
-                "    [signin step 6] status={Status} url={Url} body={Body}",
-                (int)signin.StatusCode, signinUrl, Truncate(signinBody, 500));
-            throw new InvalidOperationException($"BFF /signin-oidc failed: {(int)signin.StatusCode}");
+            throw new InvalidOperationException(
+                $"BFF /signin-oidc failed: {(int)signin.StatusCode} {await signin.Content.ReadAsStringAsync()}");
         }
 
         return client;
