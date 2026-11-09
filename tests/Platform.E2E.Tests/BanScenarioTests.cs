@@ -1,66 +1,47 @@
-using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
 using NUnit.Framework;
 
 namespace TurnBasedGame.Platform.E2E.Tests;
 
-/// <summary>
-/// E2E scenario: an admin bans a player; the banned player can no longer log in.
-/// Verifies the full path Admin BFF → Identity (ban) → login gate.
-/// </summary>
+/// <summary>A player an admin banned, or one who left, can no longer sign in.</summary>
 [TestFixture]
 public sealed class BanScenarioTests : ScenarioBase
 {
+    private const string ProbePath = "/api/players/me";
+
     [Test]
     public async Task AdminBan_BlocksPlayerLogin()
     {
         TestLog.Scenario("ban");
 
-        // 1. Register + confirm a player and an admin.
-        TestLog.Step(1, 5, "register + confirm player and admin");
-        var playerUserId = await RegisterPlayerAsync($"player-{RunId}@test.com", "Player");
-        var adminId = await RegisterPlayerAsync($"admin-{RunId}@test.com", "Admin");
-        // The ban route's {id} is PlayerProfile.Id, not the Identity UserId of
-        // the registration — these are distinct GUIDs (see Db.GetPlayerProfileIdAsync).
-        var playerId = await Db.GetPlayerProfileIdAsync(TestConfig.IdentityConnectionString, playerUserId);
-        TestLog.Pass($"player={playerId} (userId={playerUserId}), admin={adminId}");
+        TestLog.Step(1, 3, "register a player and an admin");
+        var playerEmail = $"player-{RunId}@test.com";
+        await RegisterPlayerAsync(playerEmail, "player");
+        var playerId = await ProfileIdAsync(playerEmail);
+        using var admin = await LoginAdminAsync(await RegisterAdminAsync("admin"));
 
-        // 2. Grant the Admin role to the admin (fixture setup).
-        TestLog.Step(2, 5, "grant Admin role to admin");
-        await Db.SeedAdminRoleAsync(TestConfig.IdentityConnectionString, adminId);
-        TestLog.Pass("admin role granted");
+        TestLog.Step(2, 3, "the admin bans the player");
+        await EnsureOkAsync(await admin.PostAsJsonAsync($"/api/admin/players/{playerId}/ban", new { reason = "Griefing" }));
 
-        // 3. Admin logs in through the Admin BFF.
-        TestLog.Step(3, 5, "admin logs in through Admin BFF");
-        using var admin = await LoginAdminAsync($"admin-{RunId}@test.com");
-        TestLog.Pass("admin logged in");
-
-        // 4. Admin bans the player.
-        TestLog.Step(4, 5, "admin bans the player");
-        var ban = await admin.PostAsJsonAsync(
-            $"/api/admin/players/{playerId}/ban", new { reason = "Griefing" });
-        ban.StatusCode.Should().Be(HttpStatusCode.OK);
-        TestLog.Pass("player banned");
-
-        // 5. The banned player cannot log in (login redirects with error=invalid).
-        TestLog.Step(5, 5, "banned player attempts login");
-        var loginAttempt = await TryLoginAsync($"player-{RunId}@test.com");
-        loginAttempt.Should().BeFalse("a banned player must not be able to log in");
-        TestLog.Pass("banned player rejected");
+        TestLog.Step(3, 3, "the banned player cannot sign in");
+        (await CanSignInAsync(UserBff, playerEmail, ProbePath)).Should().BeFalse();
     }
 
-    /// <summary>Attempts a full BFF login; returns true if it succeeds.</summary>
-    private async Task<bool> TryLoginAsync(string email)
+    [Test]
+    public async Task Deactivation_BlocksPlayerLogin()
     {
-        try
+        TestLog.Scenario("deactivation");
+
+        TestLog.Step(1, 2, "a player deactivates their account");
+        var playerEmail = $"player-{RunId}@test.com";
+        await RegisterPlayerAsync(playerEmail, "player");
+        using (var player = await LoginAsync(playerEmail))
         {
-            using var client = await LoginAsync(email);
-            return true;
+            await EnsureOkAsync(await player.DeleteAsync(ProbePath));
         }
-        catch (InvalidOperationException)
-        {
-            return false;
-        }
+
+        TestLog.Step(2, 2, "they cannot sign in any more");
+        (await CanSignInAsync(UserBff, playerEmail, ProbePath)).Should().BeFalse();
     }
 }
