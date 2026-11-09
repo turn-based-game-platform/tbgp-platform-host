@@ -1,89 +1,46 @@
-using System.Net;
-using System.Net.Http.Json;
 using FluentAssertions;
 using NUnit.Framework;
 
 namespace TurnBasedGame.Platform.E2E.Tests;
 
 /// <summary>
-/// E2E scenario: a full quick game — invite → accept → EndTurn → EndTurn → Finish.
-/// Verifies the Game Service turn state machine through the BFF.
+/// A whole game across the services: the invite in the Chat Service, the session created in the Game Service through
+/// the broker, then turns that pass from one player to the other until the game ends.
 /// </summary>
 [TestFixture]
 public sealed class QuickGameScenarioTests : ScenarioBase
 {
     [Test]
-    public async Task FullGame_EndTurn_EndTurn_Finish()
+    public async Task AnAcceptedInvite_StartsAGame_WhoseTurnsAlternate_UntilItFinishes()
     {
         TestLog.Scenario("quick-game");
 
-        // 1. Register + confirm two players.
-        TestLog.Step(1, 7, "register + confirm alice and bob");
-        var aliceId = await RegisterPlayerAsync($"alice-{RunId}@test.com", "Alice");
-        var bobId = await RegisterPlayerAsync($"bob-{RunId}@test.com", "Bob");
-        TestLog.Pass($"alice={aliceId}, bob={bobId}");
+        TestLog.Step(1, 5, "register alice and bob, and sign them in");
+        var aliceEmail = $"alice-{RunId}@test.com";
+        var bobEmail = $"bob-{RunId}@test.com";
+        var aliceId = await RegisterPlayerAsync(aliceEmail, "alice");
+        var bobId = await RegisterPlayerAsync(bobEmail, "bob");
+        using var alice = await LoginAsync(aliceEmail);
+        using var bob = await LoginAsync(bobEmail);
 
-        // 2. Log both in.
-        TestLog.Step(2, 7, "login alice and bob through BFF");
-        using var alice = await LoginAsync($"alice-{RunId}@test.com");
-        using var bob = await LoginAsync($"bob-{RunId}@test.com");
-        TestLog.Pass("both logged in");
+        TestLog.Step(2, 5, "alice invites bob, bob accepts, the game starts on alice's turn");
+        var sessionId = await StartGameAsync(alice, bob, bobId);
+        var started = await ReadSessionAsync(alice, sessionId);
+        started.Status.Should().Be("InProgress");
+        started.CurrentTurnParticipantId.Should().Be(aliceId);
 
-        // 3. Start conversation + invite + accept.
-        TestLog.Step(3, 7, "start conversation, invite, accept");
-        var start = await alice.PostAsJsonAsync("/api/conversations", new { otherPlayerId = bobId });
-        var conversationId = (await start.Content.ReadFromJsonAsync<ConversationIdResponse>())!.conversationId;
-        var invite = await alice.PostAsJsonAsync($"/api/conversations/{conversationId}/invites", new { inviteeId = bobId });
-        var inviteId = (await invite.Content.ReadFromJsonAsync<InviteIdResponse>())!.inviteId;
-        var accept = await bob.PostAsync($"/api/invites/{inviteId}/accept", null);
-        accept.StatusCode.Should().Be(HttpStatusCode.OK);
-        TestLog.Pass("invite accepted");
+        TestLog.Step(3, 5, "alice ends her turn, and it is bob's");
+        await MakeTurnAsync(alice, sessionId, "EndTurn");
+        var afterAlice = await ReadSessionAsync(bob, sessionId);
+        afterAlice.CurrentTurnParticipantId.Should().Be(bobId);
+        afterAlice.CurrentStepNumber.Should().Be(started.CurrentStepNumber + 1);
 
-        // 4. Poll for the session (async via RabbitMQ).
-        TestLog.Step(4, 7, "poll for the GameSession");
-        var session = await PollForSessionAsync(alice);
-        session.Should().NotBeNull();
-        var sessionId = session!.Id;
-        TestLog.Pass($"session={sessionId}");
+        TestLog.Step(4, 5, "bob ends his turn, and it is alice's");
+        await MakeTurnAsync(bob, sessionId, "EndTurn");
+        (await ReadSessionAsync(alice, sessionId)).CurrentTurnParticipantId.Should().Be(aliceId);
 
-        // 5. Alice (inviter, moves first) ends turn.
-        TestLog.Step(5, 7, "alice ends turn");
-        var turn1 = await alice.PostAsJsonAsync($"/api/sessions/{sessionId}/turns", new { action = "EndTurn" });
-        turn1.StatusCode.Should().Be(HttpStatusCode.OK);
-        TestLog.Pass("alice's turn ended");
-
-        // 6. Bob ends turn.
-        TestLog.Step(6, 7, "bob ends turn");
-        var turn2 = await bob.PostAsJsonAsync($"/api/sessions/{sessionId}/turns", new { action = "EndTurn" });
-        turn2.StatusCode.Should().Be(HttpStatusCode.OK);
-        TestLog.Pass("bob's turn ended");
-
-        // 7. Alice finishes the game.
-        TestLog.Step(7, 7, "alice finishes the game");
-        var finish = await alice.PostAsJsonAsync($"/api/sessions/{sessionId}/turns", new { action = "Finish" });
-        finish.StatusCode.Should().Be(HttpStatusCode.OK);
-        TestLog.Pass("game finished");
+        TestLog.Step(5, 5, "alice finishes the game");
+        await MakeTurnAsync(alice, sessionId, "Finish");
+        (await ReadSessionAsync(bob, sessionId)).Status.Should().Be("Finished");
     }
-
-    private static async Task<GameSessionDto?> PollForSessionAsync(HttpClient player)
-    {
-        for (var attempt = 0; attempt < 20; attempt++)
-        {
-            var response = await player.GetAsync("/api/sessions/mine");
-            if (response.StatusCode == HttpStatusCode.OK)
-            {
-                var sessions = await response.Content.ReadFromJsonAsync<List<GameSessionDto>>();
-                if (sessions is { Count: > 0 })
-                {
-                    return sessions[0];
-                }
-            }
-            await Task.Delay(500);
-        }
-        return null;
-    }
-
-    private sealed record ConversationIdResponse(Guid conversationId);
-    private sealed record InviteIdResponse(Guid inviteId);
-    private sealed record GameSessionDto(Guid Id, string Status, Guid? CurrentTurnParticipantId, int CurrentStepNumber);
 }
