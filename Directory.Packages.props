@@ -1,6 +1,7 @@
 <Project>
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
   </PropertyGroup>
 
   <ItemGroup>
@@ -10,6 +11,9 @@
     <PackageVersion Include="Aspire.Hosting.RabbitMQ" Version="13.6.1" />
     <PackageVersion Include="Aspire.Hosting.Redis" Version="13.6.1" />
     <PackageVersion Include="Aspire.Hosting.Testing" Version="13.6.1" />
+
+    <!-- Security: pin the patched transitive MessagePack pulled by Aspire (vulnerable below 2.5.303; GHSA-qhrr-8q5h-9q3h) -->
+    <PackageVersion Include="MessagePack" Version="2.5.303" />
 
     <!-- E2E tests -->
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.13.0" />
