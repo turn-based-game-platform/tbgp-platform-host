@@ -6,11 +6,11 @@ Local development orchestrator for the Turn-Based Game Platform. Uses **.NET Asp
 
 | Resource | Image / Project | Port(s) |
 |---|---|---|
-| PostgreSQL 16 | `postgres:16-alpine` | 5432 |
-| Redis 7 | `redis:7-alpine` | 6379 |
-| RabbitMQ (management) | `rabbitmq:3-management` | 5672 (AMQP), 15672 (UI) |
-| MinIO | `minio/minio` | 9000 (API), 9001 (console) |
-| Seq | `datalust/seq` | 5341 (ingest), 5342 (UI) |
+| PostgreSQL 18.3 | `postgres:18.3` (cluster: UTF-8, the built-in `C.UTF-8` collation) | 5432 |
+| Redis 8.6 | `redis:8.6` | 6379 |
+| RabbitMQ 4.3 (management) | `rabbitmq:4.3-management` | 5672 (AMQP), 15672 (UI) |
+| MinIO | `alpine/minio:RELEASE.2025-10-15T17-29-55Z` | 9000 (API), 9001 (console) |
+| Seq | `datalust/seq:2026.1.17526` | 5341 (ingest), 5342 (UI) |
 | Identity Service | `IdentityService.Api` | 5100 |
 | Chat Service | `ChatService.Api` | 5101 |
 | Game Service | `GameService.Api` | 5102 |
@@ -49,14 +49,16 @@ This creates the per-service PostgreSQL databases/users via `docker/postgres/ini
 
 ## E2E regression tests
 
-`tests/Platform.E2E.Tests` runs full cross-service scenarios through the BFFs (chat, invite→accept→session, quick game, ban, login). Two modes:
+`tests/Platform.E2E.Tests` runs cross-service scenarios through the BFFs, as a player's or an admin's app would: a chat with a deleted message, a game from an invite played turn by turn, a ban and a deactivation, the owner making and unmaking an admin, who reaches what through each BFF, an admin's verdict and rollback, the systems overview, pushes through the hub and one trace across the broker. Players register through the Identity Service's pages; admins are made through the seeded dev owner over the API; no scenario touches a database. Two modes:
 
 - **External (default):** targets an already-running stack (`dotnet run` on the AppHost). Base URLs come from `E2E_*` env vars, falling back to the fixed dev ports.
 - **Managed:** `E2E_MODE=managed` makes the fixture start/stop the whole AppHost itself via `Aspire.Hosting.Testing`.
 
 ```bash
-# external mode (stack already running)
-dotnet test tests/Platform.E2E.Tests
+# external mode (stack already running): build first, then test without a build —
+# the running stack holds the services' files, which a build would try to replace
+dotnet build tests/Platform.E2E.Tests
+dotnet test tests/Platform.E2E.Tests --no-build
 
 # managed mode (fixture starts the stack)
 $env:E2E_MODE="managed"; dotnet test tests/Platform.E2E.Tests
