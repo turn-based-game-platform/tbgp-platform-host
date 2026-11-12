@@ -14,7 +14,8 @@ Brings up the full platform locally with one command: infrastructure containers 
 ## Structure
 ```
 src/TurnBasedGame.AppHost/   # AppHost project (Program.cs = service graph)
-tests/Platform.E2E.Tests/    # E2E regression suite (through the BFFs)
+tests/Platform.E2E.Tests/    # E2E regression suite (through the BFFs) + the scenario matrix check
+SCENARIOS.md                 # the scenario catalog: actions and journeys, checked against the running platform
 docker/postgres/init.sql     # per-service DB/user creation (docker-compose path)
 docker-compose.yml           # infrastructure-only alternative
 ```
@@ -35,6 +36,10 @@ docker-compose.yml           # infrastructure-only alternative
 - `tests/Platform.E2E.Tests` runs cross-service scenarios through the BFFs (chat and soft-delete, a game from an invite, ban and deactivation, the owner and admins, access, an admin's game actions and the systems overview, pushes and one trace across the broker). Admins are made through the seeded dev owner over the API; no scenario touches a database.
 - **External mode (default):** targets a running stack; base URLs from `E2E_*` env vars (fallback: fixed dev ports). **Managed mode:** `E2E_MODE=managed` starts/stops the AppHost via `Aspire.Hosting.Testing`.
 - Tests are idempotent (unique emails per run). Do NOT run them in CI by default — they need a full stack + Docker.
+
+## Scenario catalog
+- `SCENARIOS.md` lists every step a player, an admin, the owner or the system takes (actions) and the chains the E2E tests walk (journeys); its format is described in the file. **An endpoint, a push or an event that changes changes the catalog in the same commit, and the other way round.**
+- `ScenarioMatrixTests` (with the E2E suite, on the running stack) reads it with Markdig and checks it both ways: every operation of the six processes' `/openapi/v1.json` serves a step, a `done` step names only operations that exist; the pushes match `INotificationsClient` and the events the contracts package (the test project references the notification service for both); a journey names a real E2E test and real steps. What a BFF forwards is not checked by it — the journeys prove the forwarding.
 
 ## Forbidden
 - Do NOT switch RabbitMQ → Kafka, or upgrade MassTransit to v9 (license — see HANDOFF).

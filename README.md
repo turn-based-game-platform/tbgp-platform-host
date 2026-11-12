@@ -65,3 +65,7 @@ $env:E2E_MODE="managed"; dotnet test tests/Platform.E2E.Tests
 ```
 
 Tests are idempotent (unique emails per run) so they can be re-run against a persistent stack.
+
+## Scenario catalog
+
+[`SCENARIOS.md`](SCENARIOS.md) lists what players, admins, the owner and the system do on the platform, step by step, with the endpoints, events and pushes behind each step and the tests that prove it; the journeys are the E2E tests above. `ScenarioMatrixTests` runs with the E2E suite and checks the catalog against the running platform both ways — every operation of the services' and the BFFs' OpenAPI documents is in a step, and a step names only operations, events and pushes that exist.
