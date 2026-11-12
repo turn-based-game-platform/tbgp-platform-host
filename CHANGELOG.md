@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Dependencies
+
+- Moved .NET Aspire to **13.6.5** — the AppHost SDK and every `Aspire.Hosting.*` package (GHSA-f7vh-h5g3-7jrh, CVE-2026-120006: on macOS the dashboard's sign-in cookie could reach a container a resource link leads to). The pin of the transitive `MessagePack` is gone: Aspire 13.6.5 itself requires 2.5.307, past the fix of GHSA-qhrr-8q5h-9q3h.
+
 ## [0.2.0] - 2026-11-09
 
 ### Changed
