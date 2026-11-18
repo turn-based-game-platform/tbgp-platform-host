@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The scenario catalog** (`SCENARIOS.md`): every step a player, an admin, the owner or the system takes on the platform — what the client calls and through which BFF, the operations that serve it, the events and pushes it raises, the tests that prove it, and whether it works today or which release brings it — and the journeys the E2E tests walk.
 - **The scenario matrix check** (`ScenarioMatrixTests`, with the E2E suite on the running stack): every operation of the four services' and both BFFs' OpenAPI documents serves a step and every step that is done names only operations that exist; the hub's pushes and the contracts package's events appear in the steps both ways; a journey names a real E2E test. The catalog is read with Markdig.
 
+### Changed
+
+- **Chat, game and notification get their environment from the AppHost**, under the keys a deployment's environment file uses: the broker's connection string, credentials included (`RabbitMQ__Host`), the Identity Service's address (`Auth__Authority`) and Seq (`Serilog__WriteTo__Seq__Name`, `Serilog__WriteTo__Seq__Args__serverUrl`), each taken from the stack's own resource. Their committed `appsettings.json` no longer holds these local addresses.
+
 ### Dependencies
 
 - Moved .NET Aspire to **13.6.5** — the AppHost SDK and every `Aspire.Hosting.*` package (GHSA-f7vh-h5g3-7jrh, CVE-2026-120006: on macOS the dashboard's sign-in cookie could reach a container a resource link leads to). The pin of the transitive `MessagePack` is gone: Aspire 13.6.5 itself requires 2.5.307, past the fix of GHSA-qhrr-8q5h-9q3h.
