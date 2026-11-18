@@ -22,13 +22,14 @@ docker-compose.yml           # infrastructure-only alternative
 
 ## Conventions
 - **ProjectReference by relative path** (`../tbgp-*`) — NOT git submodules (owner decision). Sibling repos must be checked out alongside.
-- **Pinned ports + credentials** match the services' committed `appsettings.json` (identity 5100, chat 5101, game 5102, notification 5103, user-bff 5200, admin-bff 5300).
+- **Pinned ports + credentials** (identity 5100, chat 5101, game 5102, notification 5103, user-bff 5200, admin-bff 5300).
+- **A service's environment** — what a deployment's environment file gives it — comes from the AppHost as environment variables under the same keys, never from the service's committed `appsettings.json`: chat, game and notification get the database and Redis by `WithReference` (connection strings) and the broker, the identity provider and Seq by `WithServiceEnvironment` (`RabbitMQ__Host` — the broker's connection string, `Auth__Authority`, `Serilog__WriteTo__Seq__Name` / `__Args__serverUrl`), from the resources themselves. The Identity Service and the BFFs still read the local addresses from their `appsettings.json` until they move to their environment.
 - **Images:** every piece of infrastructure runs a pinned tag — PostgreSQL 18.3, Redis 8.6, RabbitMQ 4.3 are the tests' versions (`TestImages` in `Platform.Shared.Testing`) and move with them, here and in `docker-compose.yml` together.
 - **The database cluster** is created as the services require (`POSTGRES_INITDB_ARGS`: UTF-8, the built-in `C.UTF-8`); a volume created otherwise is recreated, the services refuse it.
-- **RabbitMQ = guest/guest** (the services take the broker from `RabbitMQ:Host`, with no credentials of their own) — pin via `AddParameter`, never let Aspire generate a random password.
+- **RabbitMQ = guest/guest** (chat, game and notification get the broker's connection string, credentials included; the Identity Service still takes `localhost` with the default credentials) — pin via `AddParameter`, never let Aspire generate a random password.
 - **PostgreSQL password = `dev`** — pinned via `AddParameter` so the data volume survives restarts.
 - **MinIO** is a plain `AddContainer` (no first-party Aspire integration). `MINIO_DEFAULT_BUCKETS=identity-service` auto-creates the bucket (identity only calls `PutObjectAsync`).
-- **Seq** ingest on 5341 (matches `Serilog.Sinks.Seq` `serverUrl`), UI on 5342.
+- **Seq** ingest on 5341 (its endpoint `ingest` is the Seq address the AppHost gives; the Identity Service and the BFFs still name it in their `appsettings.json`), UI on 5342.
 - Frontends are wired in once the Vite projects exist (frontend phase).
 - Commits: `type(scope): description`, single line, no body, no co-author; scope = `apphost`, `e2e`, `compose`, `deps`.
 
