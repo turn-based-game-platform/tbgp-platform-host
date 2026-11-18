@@ -4,8 +4,9 @@ var builder = DistributedApplication.CreateBuilder(args);
 
 // ---------------------------------------------------------------------------
 // Infrastructure containers (PostgreSQL, Redis, RabbitMQ, MinIO, Seq).
-// Ports and credentials are pinned to match the services' committed
-// appsettings.json defaults (they connect to localhost with fixed creds).
+// Ports and credentials are pinned: the data volumes survive restarts, and the
+// identity service and the BFFs still find the local stack at the addresses
+// their committed appsettings.json names (until they read their environment).
 // ---------------------------------------------------------------------------
 
 // PostgreSQL: services connect via the injected ConnectionStrings:Default, but
@@ -91,21 +92,30 @@ var identity = builder.AddProject<Projects.IdentityService_Api>("identity")
     .WaitFor(rabbitmq)
     .WaitFor(redis);
 
-var chat = builder.AddProject<Projects.ChatService_Api>("chat")
+// What a deployment's environment file gives chat, game and notification, here as environment variables under the same
+// keys: the broker (its connection string, credentials included), the identity provider and Seq. Their appsettings.json
+// holds none of it; the database and Redis come from WithReference as connection strings.
+IResourceBuilder<ProjectResource> WithServiceEnvironment(IResourceBuilder<ProjectResource> service) => service
+    .WithEnvironment("RabbitMQ__Host", rabbitmq)
+    .WithEnvironment("Auth__Authority", identity.GetEndpoint("http"))
+    .WithEnvironment("Serilog__WriteTo__Seq__Name", "Seq")
+    .WithEnvironment("Serilog__WriteTo__Seq__Args__serverUrl", seq.GetEndpoint("ingest"));
+
+var chat = WithServiceEnvironment(builder.AddProject<Projects.ChatService_Api>("chat"))
     .WithReference(chatDb, "Default")
     .WithReference(redis)
     .WithHttpEndpoint(port: 5101)
     .WaitFor(rabbitmq)
     .WaitFor(redis);
 
-var game = builder.AddProject<Projects.GameService_Api>("game")
+var game = WithServiceEnvironment(builder.AddProject<Projects.GameService_Api>("game"))
     .WithReference(gameDb, "Default")
     .WithReference(redis)
     .WithHttpEndpoint(port: 5102)
     .WaitFor(rabbitmq)
     .WaitFor(redis);
 
-var notification = builder.AddProject<Projects.NotificationService_Api>("notification")
+var notification = WithServiceEnvironment(builder.AddProject<Projects.NotificationService_Api>("notification"))
     .WithReference(notificationDb, "Default")
     .WithHttpEndpoint(port: 5103)
     .WaitFor(rabbitmq);
