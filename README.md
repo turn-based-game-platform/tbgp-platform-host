@@ -44,7 +44,8 @@ This creates the per-service PostgreSQL databases/users via `docker/postgres/ini
 ## Notes
 
 - The AppHost references the sibling service repositories via relative `ProjectReference` paths (`../tbgp-*`). They must be checked out alongside this repo.
-- Credentials are dev-only (`dev` / `guest` / `minioadmin`) and pinned to match the services' committed `appsettings.json`.
+- Credentials are dev-only (`dev` / `guest` / `minioadmin`) and pinned.
+- The environment a deployment's environment file gives a service, the AppHost gives as environment variables under the same keys: chat, game and notification get their database and Redis as connection strings, and the broker (`RabbitMQ__Host`), the identity provider (`Auth__Authority`) and Seq (`Serilog__WriteTo__Seq__*`) from the stack's own resources. The Identity Service and the BFFs still take the local addresses from their committed `appsettings.json` until they move to their environment too.
 - Frontends (`tbgp-user-frontend`, `tbgp-admin-frontend`) are not yet wired in — they are added once the Vite projects exist.
 
 ## E2E regression tests
