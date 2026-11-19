@@ -3,6 +3,7 @@ using Aspire.Hosting.ApplicationModel;
 using Aspire.Hosting.Testing;
 using FluentAssertions;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging.Abstractions;
 using NUnit.Framework;
 using YamlDotNet.RepresentationModel;
 
@@ -89,8 +90,8 @@ public sealed class ComposeSyncTests
         foreach (var (resourceName, service) in Infrastructure)
         {
             var credentials = Credentials.GetValueOrDefault(service, []);
-            var resource = (IResourceWithEnvironment)builder.Resources.Single(r => r.Name == resourceName);
-            var local = (await resource.GetEnvironmentVariableValuesAsync(DistributedApplicationOperation.Publish))
+            var resource = builder.Resources.Single(r => r.Name == resourceName);
+            var local = (await EnvironmentOf(resource))
                 .Where(variable => !credentials.Contains(variable.Key))
                 .ToDictionary();
             var released = ComposeEnvironment(Service(services, service))
@@ -121,8 +122,7 @@ public sealed class ComposeSyncTests
         foreach (var (resourceName, file) in Processes)
         {
             var process = builder.Resources.OfType<ProjectResource>().Single(r => r.Name == resourceName);
-            // Publish: the values that are addresses of other resources stay expressions, so nothing has to run.
-            var variables = await process.GetEnvironmentVariableValuesAsync(DistributedApplicationOperation.Publish);
+            var variables = await EnvironmentOf(process);
             // A process reads its settings by section only (a settings class per section), so a setting is a section's
             // key ("Section__Key"); a flat variable is the runtime's own, no setting — the environment's name, the launch
             // profile, OpenTelemetry's switches, the connection properties of a reference (REDIS_HOST, DEFAULT_URI).
@@ -155,6 +155,27 @@ public sealed class ComposeSyncTests
         }
 
         mismatches.ShouldBeNone();
+    }
+
+    // The environment the AppHost gives a resource, as it would publish it: the values that are addresses of other
+    // resources stay expressions ("{postgres-password.value}"), so nothing has to run.
+    private static async Task<Dictionary<string, string>> EnvironmentOf(IResource resource)
+    {
+        var configuration = await ExecutionConfigurationBuilder.Create(resource)
+            .WithEnvironmentVariablesConfig()
+            .BuildAsync(
+                new DistributedApplicationExecutionContext(DistributedApplicationOperation.Publish),
+                NullLogger.Instance,
+                CancellationToken.None);
+
+        // A failure while gathering comes back in the result, not thrown: the environment would be compared in part.
+        if (configuration.Exception is not null)
+        {
+            throw new InvalidOperationException(
+                $"The AppHost's environment of {resource.Name} could not be read whole.", configuration.Exception);
+        }
+
+        return configuration.EnvironmentVariables.ToDictionary();
     }
 
     // Every key an environment file sets, as the configuration reads it ("Section:Key", an array's item by its index).
