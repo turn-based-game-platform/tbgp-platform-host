@@ -32,9 +32,8 @@ public sealed class ScenarioMatrixTests
     };
 
     // Served outside any OpenAPI document: the OpenID Connect endpoints (the identity provider handles them ahead of
-    // the endpoint routing) and the SignalR hub (a WebSocket, not an operation); the object store has no document.
+    // the endpoint routing) and the SignalR hub (a WebSocket, not an operation).
     private static readonly string[] OutsideDocuments = ["/connect/", "/hubs/"];
-    private static readonly HashSet<string> WithoutDocument = ["minio"];
 
     private static readonly string[] Operations = ["get", "post", "put", "patch", "delete"];
 
@@ -58,7 +57,7 @@ public sealed class ScenarioMatrixTests
         problems.AddRange(Catalog.Actions.Where(a => a.Done && a.ServedBy.Count == 0).Select(a => $"{a.Id}: done, but served by nothing"));
         problems.AddRange(Catalog.Actions
             .SelectMany(a => a.ServedBy.Select(e => (a.Id, e)))
-            .Where(x => !Documented.ContainsKey(x.e.Service) && !WithoutDocument.Contains(x.e.Service))
+            .Where(x => !Documented.ContainsKey(x.e.Service))
             .Select(x => $"{x.Id}: unknown service \"{x.e.Service}\""));
         problems.Should().BeEmpty();
     }

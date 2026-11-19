@@ -11,6 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **The scenario catalog** (`SCENARIOS.md`): every step a player, an admin, the owner or the system takes on the platform — what the client calls and through which BFF, the operations that serve it, the events and pushes it raises, the tests that prove it, and whether it works today or which release brings it — and the journeys the E2E tests walk.
 - **The scenario matrix check** (`ScenarioMatrixTests`, with the E2E suite on the running stack): every operation of the four services' and both BFFs' OpenAPI documents serves a step and every step that is done names only operations that exist; the hub's pushes and the contracts package's events appear in the steps both ways; a journey names a real E2E test. The catalog is read with Markdig.
+- **The E2E suite uploads an avatar and reads it as an `<img>` does** (`AvatarScenarioTests`): one player uploads a
+  picture through the user BFF, another player's page reads it at `/avatars/{id}` with the session cookie alone, no
+  CSRF header, and gets a WebP image the browser keeps for good at its version; without a session, nothing.
 
 ### Changed
 
@@ -23,6 +26,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Chat, game and notification get their environment from the AppHost**, under the keys a deployment's environment file uses: the broker's connection string, credentials included (`RabbitMQ__Host`), the Identity Service's address (`Auth__Authority`) and Seq (`Serilog__WriteTo__Seq__Name`, `Serilog__WriteTo__Seq__Args__serverUrl`), each taken from the stack's own resource. Their committed `appsettings.json` no longer holds these local addresses.
 - **The Identity Service gets its environment from the AppHost** too: the broker, Seq, the player app's address (`Auth__DefaultReturnUrl`), its own public address (`Auth__PublicAddress`: the issuer of its tokens and the base of the confirmation link), the BFFs' clients (`Clients__*`: the return address and the secret each BFF gets too), the keys of its tokens (`Auth__Keys__Signing`, `Auth__Keys__Encryption`) and the certificate its Data Protection keys are encrypted under in its database (`DataProtection__Certificate`, `DataProtection__CertificateKey`) — the local stack's throwaway RSA keys and self-signed certificate, committed in `LocalKeys/` — beside the database, Redis, the object storage and the local owner it already got. Its committed `appsettings.json` no longer holds these local addresses.
 - **Both BFFs get their environment from the AppHost** the same way: Redis as a connection string, the services behind them, the identity provider, the local client secret, Seq, and their own public address of the sign-in's return (`Bff__RedirectUri`), built from their own endpoint — local and plain http, so the sign-in runs over http and their cookies are not `Secure`.
+- **The user BFF no longer gets the object storage's address** (`Bff__MediaUrl`): an avatar is read through the
+  Identity Service, and nothing reaches the storage through a BFF.
 
 ### Removed
 
@@ -32,16 +37,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- **Every start of the stack left an empty anonymous volume behind:** MinIO's image declares `/data` as a volume, and
-  the data was mounted elsewhere. The named volume `minio-data` is now mounted at `/data` — its content is the data
-  folder itself, so nothing moves.
 - **The object storage is Garage instead of MinIO**, which is no longer maintained: one node set up at start from
   `garage.toml` with the local stack's throwaway key; the Identity Service gets its address, region and key
   (`ObjectStorage__*`) and creates its bucket itself — MinIO's `MINIO_DEFAULT_BUCKETS` was never read by its image, so
-  no avatar could be uploaded. **Reset the Identity Service's local database once** (`InitialCreate` was regenerated).
-- **MinIO checked for updates at every start**, a request to its vendor's download server: it is told not to
-  (`MINIO_UPDATE=off`), and its health reports to the vendor are stated off (`MINIO_CALLHOME_ENABLE=off`). The other
-  pieces of the stack send nothing by themselves (Seq's update checks and usage reports are off by default).
+  no avatar could be uploaded. Garage sends nothing outward by itself, and neither does any other piece of the stack
+  (Seq's update checks and usage reports are off by default). **Reset the Identity Service's local database once**
+  (`InitialCreate` was regenerated).
 
 ### Dependencies
 

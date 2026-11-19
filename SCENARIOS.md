@@ -29,7 +29,7 @@ The machine reads these columns strictly; a cell it cannot read fails the check,
 |---|---|
 | ID | `AREA-NN` |
 | Actor | `Player`, `Admin`, `Owner` or `System` |
-| Served by | `service METHOD /path`, one per line (`<br>`); `—` for none. Services: `identity`, `chat`, `game`, `notification`, `user-bff`, `admin-bff`, `minio`. Paths as the OpenAPI document writes them |
+| Served by | `service METHOD /path`, one per line (`<br>`); `—` for none. Services: `identity`, `chat`, `game`, `notification`, `user-bff`, `admin-bff`. Paths as the OpenAPI document writes them |
 | Events → pushes | `SomethingEvent → OnPush, OnPush`, one event per line; an event with no push is written alone; `—` for none |
 | Proven by | test class names separated by `;`; `—` for none. A `done` step names at least one |
 | Status | `done` — works today and is tested; otherwise the release that brings it (`0.4.2`) |
@@ -56,8 +56,8 @@ The machine reads these columns strictly; a cell it cannot read fails the check,
 | PLR-03 | Player | See another player's profile | Signed in | user-bff `GET /api/players/{id}` | identity GET /players/{id} | — | PlayerEndpointsTests | done |
 | PLR-04 | Player | See several players at once (the names and badges in a list) | Signed in | user-bff `GET /api/players/by-ids` | identity GET /players/by-ids | — | PlayerEndpointsTests | done |
 | PLR-05 | Player | Change own display name | Signed in | user-bff `PUT /api/players/me/display-name` | identity PUT /players/me/display-name | — | PlayerEndpointsTests; RequestValidationTests | done |
-| PLR-06 | Player | Upload an avatar | Signed in | user-bff `PUT /api/players/me/avatar` | identity PUT /players/me/avatar | — | AvatarUploadTests | done |
-| PLR-07 | Player | See an avatar in the size the screen needs (64, 128, 256), kept by the browser for good at its version | Signed in, an avatar uploaded | user-bff `GET /api/players/{id}/avatar` | identity GET /players/{id}/avatar | — | AvatarUploadTests | done |
+| PLR-06 | Player | Upload an avatar | Signed in | user-bff `PUT /api/players/me/avatar` | identity PUT /players/me/avatar | — | AvatarUploadTests; AvatarScenarioTests | done |
+| PLR-07 | Player | See an avatar in the size the screen needs (64, 128, 256), kept by the browser for good at its version | Signed in, an avatar uploaded | user-bff `GET /avatars/{id}` (an `<img>`: no `X-CSRF`) | identity GET /players/{id}/avatar | — | AvatarUploadTests; BffAccessTests; AvatarScenarioTests | done |
 | PLR-08 | Player | Deactivate own account | Signed in, not the owner | user-bff `DELETE /api/players/me` | identity DELETE /players/me | — | PlayerEndpointsTests; BanScenarioTests | done |
 | PLR-09 | Player | Block another player: no messages or invites from them | Signed in | — | — | — | — | 0.6.0 |
 | CHAT-01 | Player | Start a conversation with another player, or reopen it | Signed in | user-bff `POST /api/conversations` | chat POST /conversations | — | FindOrCreateRaceTests; ChatDialogScenarioTests | done |
@@ -122,3 +122,4 @@ The machine reads these columns strictly; a cell it cannot read fails the check,
 | J-09 | An admin ends a game with a verdict, then rolls it back and reopens it | AUTH-01 → AUTH-03 → AUTH-04 → CHAT-01 → INV-01 → INV-04 → GAME-04 → OWN-01 → AUTH-05 → ADM-11 → ADM-12 → GAME-02 → ADM-13 | AdminJourneyScenarioTests.AnAdmin_EndsAGameWithAVerdict_AndReopensIt | done |
 | J-10 | An admin sees every component ready, with its version | OWN-01 → AUTH-05 → ADM-14 | AdminJourneyScenarioTests.TheSystemsOverview_CoversEveryComponent | done |
 | J-11 | Pushes reach a player through the hub, and one trace crosses the broker | AUTH-01 → AUTH-03 → AUTH-04 → RT-01 → CHAT-01 → CHAT-03 → INV-01 → INV-04 | RealtimeAndTraceScenarioTests.Pushes_ReachTheHub_AndOneTrace_CrossesTheBroker | done |
+| J-12 | A player uploads an avatar, and another player's page shows it as an `<img>` reads it, kept by the browser for good | AUTH-01 → AUTH-03 → AUTH-04 → PLR-06 → PLR-01 → PLR-03 → PLR-07 | AvatarScenarioTests.APlayersAvatar_ShouldReachAnotherPlayersImg_AndStayInTheBrowser | done |
