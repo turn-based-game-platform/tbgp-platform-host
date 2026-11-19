@@ -24,6 +24,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The Identity Service gets its environment from the AppHost** too: the broker, Seq, the player app's address (`Auth__DefaultReturnUrl`), its own public address (`Auth__PublicAddress`: the issuer of its tokens and the base of the confirmation link), the BFFs' clients (`Clients__*`: the return address and the secret each BFF gets too), the keys of its tokens (`Auth__Keys__Signing`, `Auth__Keys__Encryption`) and the certificate its Data Protection keys are encrypted under in its database (`DataProtection__Certificate`, `DataProtection__CertificateKey`) — the local stack's throwaway RSA keys and self-signed certificate, committed in `LocalKeys/` — beside the database, Redis, the object storage and the local owner it already got. Its committed `appsettings.json` no longer holds these local addresses.
 - **Both BFFs get their environment from the AppHost** the same way: Redis as a connection string, the services behind them, the identity provider, the local client secret, Seq, and their own public address of the sign-in's return (`Bff__RedirectUri`), built from their own endpoint — local and plain http, so the sign-in runs over http and their cookies are not `Secure`.
 
+### Removed
+
+- **`docker-compose.yml` and `docker/postgres/init.sql`** — an infrastructure-only alternative from before the AppHost,
+  which nothing used: the AppHost brings up the whole stack, and the platform's release brings its own compose. Its
+  comments still claimed the services take their addresses from `appsettings.Development.json`.
+
 ### Fixed
 
 - **Every start of the stack left an empty anonymous volume behind:** MinIO's image declares `/data` as a volume, and

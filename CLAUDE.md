@@ -4,27 +4,25 @@
 **.NET Aspire AppHost** — local development orchestrator for the Turn-Based Game Platform. Not a deployable service; Aspire is local-only (blueprint §17.1).
 
 ## Purpose
-Brings up the full platform locally with one command: infrastructure containers (PostgreSQL, Redis, RabbitMQ, MinIO, Seq), the email provider's stub (WireMock.Net) + all backend services + both BFFs. Also provides a `docker-compose.yml` alternative for infrastructure-only runs.
+Brings up the full platform locally with one command: infrastructure containers (PostgreSQL, Redis, RabbitMQ, MinIO, Seq), the email provider's stub (WireMock.Net) + all backend services + both BFFs.
 
 ## Technology Stack
 - .NET 10, C# 14
 - .NET Aspire 13.6 (`Aspire.Hosting.AppHost`, `Aspire.Hosting.PostgreSQL`, `Aspire.Hosting.RabbitMQ`, `Aspire.Hosting.Redis`)
-- Docker (containers via Aspire / docker-compose)
+- Docker (containers via Aspire)
 
 ## Structure
 ```
 src/TurnBasedGame.AppHost/   # AppHost project (Program.cs = service graph)
 tests/Platform.E2E.Tests/    # E2E regression suite (through the BFFs) + the scenario matrix check
 SCENARIOS.md                 # the scenario catalog: actions and journeys, checked against the running platform
-docker/postgres/init.sql     # per-service DB/user creation (docker-compose path)
-docker-compose.yml           # infrastructure-only alternative
 ```
 
 ## Conventions
 - **ProjectReference by relative path** (`../tbgp-*`) — NOT git submodules (owner decision). Sibling repos must be checked out alongside.
 - **Pinned ports + credentials** (identity 5100, chat 5101, game 5102, notification 5103, user-bff 5200, admin-bff 5300).
 - **A service's environment** — what a deployment's environment file gives it — comes from the AppHost as environment variables under the same keys, never from the service's committed `appsettings.json`: chat, game and notification get the database and Redis by `WithReference` (connection strings) and the broker, the identity provider and Seq by `WithServiceEnvironment` (`RabbitMQ__Host` — the broker's connection string, `Auth__Authority`, `Serilog__WriteTo__Seq__Name` / `__Args__serverUrl`), from the resources themselves. Both BFFs get Redis by `WithReference` and the rest by `WithBffEnvironment` (`Bff__IdentityUrl`, `ChatUrl`, `GameUrl`, `NotificationUrl`, `Authority`, `ClientSecret` — the local throwaway one the Identity Service seeds, `RedirectUri` — built from the BFF's own endpoint, and Seq; the user BFF's `MediaUrl`, the admin BFF's `UserBffUrl`). The Identity Service gets the database and Redis by `WithReference`, the broker, the object storage, the email provider (`Resend__ApiUrl` — the stub below, `Resend__ApiKey` — the one key the stub accepts, the sender and the template), a neutral brand (`Branding__Name`), Seq and the local owner, and — after the player app is declared — `Auth__DefaultReturnUrl` (the user BFF's address) and `Auth__PublicAddress` (its own — the issuer of its tokens and the base of the confirmation link), and the BFFs' clients `Clients__UserBff__*` / `Clients__AdminBff__*` (`RedirectUri`, `ClientSecret` — the very values the BFFs get), the keys of its tokens `Auth__Keys__Signing` / `Auth__Keys__Encryption` and the certificate of its Data Protection key ring `DataProtection__Certificate` / `DataProtection__CertificateKey`, read from `src/TurnBasedGame.AppHost/LocalKeys/*.pem` (throwaway RSA keys and a self-signed certificate, committed like the other local credentials; a deployment's come from its own secrets).
-- **Images:** every piece of infrastructure runs a pinned tag — PostgreSQL 18.3, Redis 8.6, RabbitMQ 4.3 are the tests' versions (`TestImages` in `Platform.Shared.Testing`) and move with them, here and in `docker-compose.yml` together.
+- **Images:** every piece of infrastructure runs a pinned tag — PostgreSQL 18.3, Redis 8.6, RabbitMQ 4.3 are the tests' versions (`TestImages` in `Platform.Shared.Testing`) and move with them, here and in the platform release's compose together.
 - **The database cluster** is created as the services require (`POSTGRES_INITDB_ARGS`: UTF-8, the built-in `C.UTF-8`); a volume created otherwise is recreated, the services refuse it.
 - **RabbitMQ = guest/guest** (every service gets the broker's connection string, credentials included, as `RabbitMQ__Host`) — pin via `AddParameter`, never let Aspire generate a random password.
 - **MinIO** keeps its data on the named volume at `/data`, the path its image declares as a volume — mounted elsewhere, every start would leave an empty anonymous volume behind.

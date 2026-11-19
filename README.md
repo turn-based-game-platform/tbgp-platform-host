@@ -32,16 +32,6 @@ dotnet run --project src/TurnBasedGame.AppHost
 
 The Aspire dashboard opens automatically and shows every resource, its endpoint, logs, and traces.
 
-## Alternative: docker-compose (infrastructure only)
-
-To bring up just the infrastructure containers (and run services manually via `dotnet run`):
-
-```bash
-docker compose up -d
-```
-
-This creates the per-service PostgreSQL databases/users via `docker/postgres/init.sql`.
-
 ## Notes
 
 - The AppHost references the sibling service repositories via relative `ProjectReference` paths (`../tbgp-*`). They must be checked out alongside this repo.
