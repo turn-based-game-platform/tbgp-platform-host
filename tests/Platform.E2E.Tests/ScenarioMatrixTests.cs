@@ -42,7 +42,7 @@ public sealed class ScenarioMatrixTests
     [Test]
     public void Catalog_ShouldReadWithoutProblems()
     {
-        Catalog.Problems.Should().BeEmpty();
+        Catalog.Problems.ShouldBeNone();
         Catalog.Actions.Should().NotBeEmpty();
         Catalog.Journeys.Should().NotBeEmpty();
     }
@@ -59,7 +59,7 @@ public sealed class ScenarioMatrixTests
             .SelectMany(a => a.ServedBy.Select(e => (a.Id, e)))
             .Where(x => !Documented.ContainsKey(x.e.Service))
             .Select(x => $"{x.Id}: unknown service \"{x.e.Service}\""));
-        problems.Should().BeEmpty();
+        problems.ShouldBeNone();
     }
 
     [Test]
@@ -69,7 +69,7 @@ public sealed class ScenarioMatrixTests
         var served = Catalog.Actions.SelectMany(a => a.ServedBy).ToHashSet();
 
         documented.Where(e => !served.Contains(e)).Select(e => e.ToString()).Order()
-            .Should().BeEmpty("an operation no step uses is a forgotten scenario or a dead endpoint");
+            .ShouldBeNone("an operation no step uses is a forgotten scenario or a dead endpoint");
     }
 
     [Test]
@@ -83,7 +83,7 @@ public sealed class ScenarioMatrixTests
             .Where(x => !documented.Contains(x.e))
             .Select(x => $"{x.Id}: {x.e}");
 
-        missing.Should().BeEmpty("a step that is done is served by operations the platform has");
+        missing.ShouldBeNone("a step that is done is served by operations the platform has");
     }
 
     [Test]
@@ -99,13 +99,13 @@ public sealed class ScenarioMatrixTests
         var namedPushes = namedEvents.SelectMany(e => e.Pushes).ToHashSet();
 
         namedEvents.Select(e => e.Event).Distinct().Where(e => !events.Contains(e))
-            .Should().BeEmpty("a step names only events the contracts package declares");
+            .ShouldBeNone("a step names only events the contracts package declares");
         events.Where(e => namedEvents.All(n => n.Event != e)).Order()
-            .Should().BeEmpty("every event of the contracts package is raised by some step");
+            .ShouldBeNone("every event of the contracts package is raised by some step");
         namedPushes.Where(p => !pushes.Contains(p))
-            .Should().BeEmpty("a step names only pushes the hub's client interface declares");
+            .ShouldBeNone("a step names only pushes the hub's client interface declares");
         pushes.Where(p => !namedPushes.Contains(p)).Order()
-            .Should().BeEmpty("every push of the hub reaches someone in some step");
+            .ShouldBeNone("every push of the hub reaches someone in some step");
     }
 
     [Test]
@@ -130,7 +130,7 @@ public sealed class ScenarioMatrixTests
             problems.AddRange(journey.Steps.Where(s => !ids.Contains(s)).Select(s => $"{journey.Id}: no step {s}"));
         }
 
-        problems.Should().BeEmpty();
+        problems.ShouldBeNone();
     }
 
     private static IEnumerable<string> Duplicates(IEnumerable<string> ids) =>
@@ -138,7 +138,7 @@ public sealed class ScenarioMatrixTests
 
     private static async Task<HashSet<Endpoint>> LoadDocumentsAsync()
     {
-        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
+        using var http = new HttpClient(TestHttp.Handler()) { Timeout = TimeSpan.FromSeconds(10) };
         var endpoints = new HashSet<Endpoint>();
         foreach (var (service, baseUrl) in Documented)
         {
