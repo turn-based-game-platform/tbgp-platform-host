@@ -42,21 +42,21 @@ var rabbitmq = builder.AddRabbitMQ("rabbitmq", userName: rabbitUser, password: r
 // MinIO is not a first-party Aspire integration; run it as a plain container.
 // The official `minio/minio` image was removed from Docker Hub (repo archived
 // 2026-04-25), so we use the Alpine-maintained build from the same AGPLv3 source.
-// The image runs as the `minio` user (uid 100), so the data dir must be writable
-// by it — mount the volume at /home/minio/data (NOT /data, which is root-owned).
+// The data lives on the named volume mounted at /data, the path the image declares as its volume: mounted anywhere
+// else, every start would leave Docker a new empty anonymous volume for /data.
 // MINIO_DEFAULT_BUCKETS auto-creates the identity-service bucket on first start
 // (identity only calls PutObjectAsync — it never creates the bucket itself).
 // The image runs as the `minio` user (uid 100), but the named volume is owned by
-// root — run as root so MinIO can write to /home/minio/data.
+// root — run as root so MinIO can write to it.
 var minio = builder.AddContainer("minio", "alpine/minio:RELEASE.2025-10-15T17-29-55Z")
-    .WithArgs("server", "/home/minio/data", "--console-address", ":9001")
+    .WithArgs("server", "/data", "--console-address", ":9001")
     .WithEnvironment("MINIO_ROOT_USER", "minioadmin")
     .WithEnvironment("MINIO_ROOT_PASSWORD", "minioadmin")
     .WithEnvironment("MINIO_DEFAULT_BUCKETS", "identity-service")
     .WithContainerRuntimeArgs("--user", "root")
     .WithHttpEndpoint(port: 9000, targetPort: 9000, name: "api")
     .WithHttpEndpoint(port: 9001, targetPort: 9001, name: "console")
-    .WithVolume("minio-data", "/home/minio/data");
+    .WithVolume("minio-data", "/data");
 
 // Seq: ingest on 5341 (matches Serilog.Sinks.Seq serverUrl), UI on 5342.
 // Seq requires an admin password on first run (or explicit opt-out of auth).
