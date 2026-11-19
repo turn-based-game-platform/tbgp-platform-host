@@ -32,7 +32,7 @@ The machine reads these columns strictly; a cell it cannot read fails the check,
 | Served by | `service METHOD /path`, one per line (`<br>`); `—` for none. Services: `identity`, `chat`, `game`, `notification`, `user-bff`, `admin-bff`, `minio`. Paths as the OpenAPI document writes them |
 | Events → pushes | `SomethingEvent → OnPush, OnPush`, one event per line; an event with no push is written alone; `—` for none |
 | Proven by | test class names separated by `;`; `—` for none. A `done` step names at least one |
-| Status | `done` — works today and is tested; otherwise the release that brings it (`0.4.1`) |
+| Status | `done` — works today and is tested; otherwise the release that brings it (`0.4.2`) |
 | Steps (journeys) | action IDs separated by `→` |
 | E2E test (journeys) | `Class.Method` of the E2E suite |
 
@@ -48,16 +48,16 @@ The machine reads these columns strictly; a cell it cannot read fails the check,
 | AUTH-06 | Player | Stay signed in: the BFF renews the access token before it expires | Signed in | Any user-bff `/api` call | identity POST /connect/token | — | AuthFlowTests; BffAccessTests | done |
 | AUTH-07 | Player | Sign out of the player app | Signed in | user-bff `POST /logout` | user-bff POST /logout<br>identity POST /connect/revoke | — | BffAccessTests; AuthFlowTests | done |
 | AUTH-08 | Admin | Sign out of the admin app | Signed in to the admin app | admin-bff `POST /logout` | admin-bff POST /logout<br>identity POST /connect/revoke | — | BffAccessTests; AuthFlowTests | done |
-| AUTH-09 | Player | Sign out of the identity provider too, so the next sign-in asks for the password | Signed in | user-bff `POST /logout` → identity ends its sign-in | identity POST /logout | — | LogoutTests | 0.4.1 |
-| AUTH-10 | Player | Change own password | Signed in | — | — | — | — | 0.4.1 |
-| AUTH-11 | Player | Reset a forgotten password by e-mail | Registered | — | — | — | — | 0.4.1 |
+| AUTH-09 | Player | Sign out of the identity provider too, so the next sign-in asks for the password | Signed in | user-bff `POST /logout` → identity ends its sign-in | identity POST /logout | — | LogoutTests | 0.4.2 |
+| AUTH-10 | Player | Change own password | Signed in | — | — | — | — | 0.4.2 |
+| AUTH-11 | Player | Reset a forgotten password by e-mail | Registered | — | — | — | — | 0.4.2 |
 | PLR-01 | Player | See own profile | Signed in | user-bff `GET /api/players/me` | identity GET /players/me | — | PlayerEndpointsTests; BanScenarioTests | done |
 | PLR-02 | Player | Find players by a part of the name | Signed in | user-bff `GET /api/players` | identity GET /players | — | PlayerPickerTests; PlayerEndpointsTests | done |
 | PLR-03 | Player | See another player's profile | Signed in | user-bff `GET /api/players/{id}` | identity GET /players/{id} | — | PlayerEndpointsTests | done |
 | PLR-04 | Player | See several players at once (the names and badges in a list) | Signed in | user-bff `GET /api/players/by-ids` | identity GET /players/by-ids | — | PlayerEndpointsTests | done |
 | PLR-05 | Player | Change own display name | Signed in | user-bff `PUT /api/players/me/display-name` | identity PUT /players/me/display-name | — | PlayerEndpointsTests; RequestValidationTests | done |
 | PLR-06 | Player | Upload an avatar | Signed in | user-bff `PUT /api/players/me/avatar` | identity PUT /players/me/avatar | — | AvatarUploadTests | done |
-| PLR-07 | Player | See an avatar (the route exists; whether the object store serves the forwarded request is not checked yet) | Signed in, an avatar uploaded | user-bff `GET /media/{bucket}/{key}` | minio GET /{bucket}/{key} | — | — | 0.4.1 |
+| PLR-07 | Player | See an avatar (the route exists; whether the object store serves the forwarded request is not checked yet) | Signed in, an avatar uploaded | user-bff `GET /media/{bucket}/{key}` | minio GET /{bucket}/{key} | — | — | 0.4.2 |
 | PLR-08 | Player | Deactivate own account | Signed in, not the owner | user-bff `DELETE /api/players/me` | identity DELETE /players/me | — | PlayerEndpointsTests; BanScenarioTests | done |
 | PLR-09 | Player | Block another player: no messages or invites from them | Signed in | — | — | — | — | 0.6.0 |
 | CHAT-01 | Player | Start a conversation with another player, or reopen it | Signed in | user-bff `POST /api/conversations` | chat POST /conversations | — | FindOrCreateRaceTests; ChatDialogScenarioTests | done |
@@ -80,7 +80,7 @@ The machine reads these columns strictly; a cell it cannot read fails the check,
 | GAME-07 | System | End a game whose player let the turn time run out | A game in progress | — | — | — | — | 0.7.0 |
 | ADM-01 | Admin | Find players in the registry | An admin session | admin-bff `GET /api/admin/players` | identity GET /admin/players | — | AdminPlayersTests; OwnerAndAdminsScenarioTests | done |
 | ADM-02 | Admin | Ban a player | The player is not an admin or the owner | admin-bff `POST /api/admin/players/{id}/ban` | identity POST /admin/players/{id}/ban | UserBannedEvent → OnAdminFeedUpdated | PlayerEndpointsTests; AdminPlayersTests; BanScenarioTests | done |
-| ADM-03 | Player | Learn at once of own ban (the push is sent to a group the player is not in) | Signed in, connected to live updates | — | — | UserBannedEvent → OnUserBanned | — | 0.4.1 |
+| ADM-03 | Player | Learn at once of own ban (the push is sent to a group the player is not in) | Signed in, connected to live updates | — | — | UserBannedEvent → OnUserBanned | — | 0.4.2 |
 | ADM-04 | Admin | Lift a ban | The player is banned | admin-bff `POST /api/admin/players/{id}/unban` | identity POST /admin/players/{id}/unban | — | PlayerEndpointsTests; OwnerAndAdminsTests | done |
 | ADM-05 | Admin | Deactivate a player | The player is not an admin or the owner | admin-bff `POST /api/admin/players/{id}/deactivate` | identity POST /players/{id}/deactivate | — | PlayerEndpointsTests; OwnerAndAdminsTests | done |
 | ADM-06 | Admin | Reactivate a player | The player is deactivated | admin-bff `POST /api/admin/players/{id}/reactivate` | identity POST /admin/players/{id}/reactivate | — | PlayerEndpointsTests; OwnerAndAdminsTests | done |
@@ -92,11 +92,11 @@ The machine reads these columns strictly; a cell it cannot read fails the check,
 | ADM-12 | Admin | End a game with a verdict (a win, a draw or no result) | A game not finished | admin-bff `POST /api/admin/sessions/{id}/force-finish` | game POST /admin/sessions/{id}/force-finish | GameSessionFinishedEvent → OnSessionFinished, OnAdminFeedUpdated | ForceFinishEndpointTests; GameBusinessLogTests; AdminJourneyScenarioTests | done |
 | ADM-13 | Admin | Roll a game back to an earlier step | A game with turns | admin-bff `POST /api/admin/sessions/{id}/rollback` | game POST /admin/sessions/{id}/rollback | GameSessionRolledBackEvent → OnGameStateChanged, OnAdminFeedUpdated | GameBusinessLogTests; GameConsumersTests; AdminJourneyScenarioTests | done |
 | ADM-14 | Admin | See every component's version and readiness | An admin session | admin-bff `GET /api/admin/systems` | admin-bff GET /api/admin/systems<br>identity GET /version<br>identity GET /ready<br>chat GET /version<br>chat GET /ready<br>game GET /version<br>game GET /ready<br>notification GET /version<br>notification GET /ready<br>user-bff GET /version<br>user-bff GET /ready | — | SystemsOverviewTests; AdminJourneyScenarioTests | done |
-| ADM-15 | Admin | List the email templates | An admin session | admin-bff `GET /api/admin/email-templates` | identity GET /admin/email-templates | — | — | 0.4.1 |
+| ADM-15 | Admin | List the email templates | An admin session | admin-bff `GET /api/admin/email-templates` | identity GET /admin/email-templates | — | — | 0.4.2 |
 | ADM-16 | Admin | Open an email template | An admin session | admin-bff `GET /api/admin/email-templates/{id}` | identity GET /admin/email-templates/{id} | — | EmailTemplateEndpointsTests | done |
-| ADM-17 | Admin | Create an email template | An admin session | admin-bff `POST /api/admin/email-templates` | identity POST /admin/email-templates | — | — | 0.4.1 |
-| ADM-18 | Admin | Edit an email template | An admin session | admin-bff `PATCH /api/admin/email-templates/{id}` | identity PATCH /admin/email-templates/{id} | — | — | 0.4.1 |
-| ADM-19 | Admin | Delete an email template | An admin session | admin-bff `DELETE /api/admin/email-templates/{id}` | identity DELETE /admin/email-templates/{id} | — | — | 0.4.1 |
+| ADM-17 | Admin | Create an email template | An admin session | admin-bff `POST /api/admin/email-templates` | identity POST /admin/email-templates | — | — | 0.4.2 |
+| ADM-18 | Admin | Edit an email template | An admin session | admin-bff `PATCH /api/admin/email-templates/{id}` | identity PATCH /admin/email-templates/{id} | — | — | 0.4.2 |
+| ADM-19 | Admin | Delete an email template | An admin session | admin-bff `DELETE /api/admin/email-templates/{id}` | identity DELETE /admin/email-templates/{id} | — | — | 0.4.2 |
 | ADM-20 | Admin | Publish an email template | An admin session | admin-bff `POST /api/admin/email-templates/{id}/publish` | identity POST /admin/email-templates/{id}/publish | — | EmailTemplateEndpointsTests | done |
 | ADM-21 | Admin | Follow the live admin feed (every event of the platform) | An admin session | admin-bff `GET /hubs/notifications` (SignalR) | notification GET /hubs/notifications | — | NotificationsHubTests; BffAccessTests | done |
 | OWN-01 | Owner | Make a player an admin | The player is not banned or deactivated | admin-bff `POST /api/admin/players/{id}/grant-admin` | identity POST /admin/players/{id}/grant-admin | — | OwnerAndAdminsTests; OwnerAndAdminsScenarioTests | done |
