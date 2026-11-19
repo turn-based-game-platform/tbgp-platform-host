@@ -153,17 +153,22 @@ var userBff = WithBffEnvironment(builder.AddProject<Projects.UserBffService_Api>
     .WaitFor(redis)
     .WaitFor(identity);
 
-// The Identity Service's addresses: where a sign-in without a return address lands (the player app) and its own public
-// address — the issuer of its tokens and the base of the confirmation link, local and plain http here.
-identity
-    .WithEnvironment("Auth__DefaultReturnUrl", ReferenceExpression.Create($"{userBff.GetEndpoint("http")}/"))
-    .WithEnvironment("Auth__PublicAddress", identity.GetEndpoint("http"));
-
 var adminBff = WithBffEnvironment(builder.AddProject<Projects.AdminBffService_Api>("admin-bff"))
     .WithEnvironment("Bff__UserBffUrl", userBff.GetEndpoint("http"))
     .WithHttpEndpoint(port: 5300)
     .WithReference(redis)
     .WaitFor(redis)
     .WaitFor(identity);
+
+// The Identity Service's addresses: where a sign-in without a return address lands (the player app), its own public
+// address — the issuer of its tokens and the base of the confirmation link, local and plain http here — and the BFFs'
+// clients, the same return addresses and secret the BFFs themselves get.
+identity
+    .WithEnvironment("Auth__DefaultReturnUrl", ReferenceExpression.Create($"{userBff.GetEndpoint("http")}/"))
+    .WithEnvironment("Auth__PublicAddress", identity.GetEndpoint("http"))
+    .WithEnvironment("Clients__UserBff__RedirectUri", ReferenceExpression.Create($"{userBff.GetEndpoint("http")}/signin-oidc"))
+    .WithEnvironment("Clients__UserBff__ClientSecret", LocalClientSecret)
+    .WithEnvironment("Clients__AdminBff__RedirectUri", ReferenceExpression.Create($"{adminBff.GetEndpoint("http")}/signin-oidc"))
+    .WithEnvironment("Clients__AdminBff__ClientSecret", LocalClientSecret);
 
 builder.Build().Run();
