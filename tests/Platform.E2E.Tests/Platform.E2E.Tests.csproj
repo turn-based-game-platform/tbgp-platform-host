@@ -18,6 +18,7 @@
     <PackageReference Include="Serilog.Sinks.Console" />
     <PackageReference Include="Aspire.Hosting.Testing" />
     <PackageReference Include="Markdig" />
+    <PackageReference Include="YamlDotNet" />
   </ItemGroup>
 
   <ItemGroup>
