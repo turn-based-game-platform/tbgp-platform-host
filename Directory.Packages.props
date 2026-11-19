@@ -11,6 +11,8 @@
     <PackageVersion Include="Aspire.Hosting.RabbitMQ" Version="13.6.5" />
     <PackageVersion Include="Aspire.Hosting.Redis" Version="13.6.5" />
     <PackageVersion Include="Aspire.Hosting.Testing" Version="13.6.5" />
+    <!-- The email provider's stub: WireMock.Net's own Aspire integration, its image pinned to the same version -->
+    <PackageVersion Include="WireMock.Net.Aspire" Version="2.30.0" />
 
     <!-- E2E tests -->
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.13.0" />

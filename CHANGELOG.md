@@ -14,6 +14,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The Identity Service's emails go to the email provider's stub** (`resend-stub`, port 5400): a WireMock.Net container
+  through WireMock.Net's own Aspire integration, its image pinned (2.30.0), answering by the mappings the Identity
+  Service keeps for its own tests; the service gets its address and the one key it accepts (`Resend__*`). The E2E suite
+  reads a confirmation link from the stub's request journal (`E2E_RESEND_STUB`), as Resend would put it into the email.
+  The folder the Identity Service wrote its emails to (`DevEmail__OutputPath`, an absolute path of one machine) is gone.
 - **Chat, game and notification get their environment from the AppHost**, under the keys a deployment's environment file uses: the broker's connection string, credentials included (`RabbitMQ__Host`), the Identity Service's address (`Auth__Authority`) and Seq (`Serilog__WriteTo__Seq__Name`, `Serilog__WriteTo__Seq__Args__serverUrl`), each taken from the stack's own resource. Their committed `appsettings.json` no longer holds these local addresses.
 - **The Identity Service gets its environment from the AppHost** too: the broker, Seq, the player app's address (`Auth__DefaultReturnUrl`), its own public address (`Auth__PublicAddress`: the issuer of its tokens and the base of the confirmation link), the BFFs' clients (`Clients__*`: the return address and the secret each BFF gets too), the keys of its tokens (`Auth__Keys__Signing`, `Auth__Keys__Encryption`) and the certificate its Data Protection keys are encrypted under in its database (`DataProtection__Certificate`, `DataProtection__CertificateKey`) — the local stack's throwaway RSA keys and self-signed certificate, committed in `LocalKeys/` — beside the database, Redis, the object storage and the local owner it already got. Its committed `appsettings.json` no longer holds these local addresses.
 - **Both BFFs get their environment from the AppHost** the same way: Redis as a connection string, the services behind them, the identity provider, the local client secret, Seq, and their own public address of the sign-in's return (`Bff__RedirectUri`), built from their own endpoint — local and plain http, so the sign-in runs over http and their cookies are not `Secure`.

@@ -68,13 +68,22 @@ var seq = builder.AddContainer("seq", "datalust/seq:2026.1.17526")
     .WithHttpEndpoint(port: 5342, targetPort: 80, name: "ui")
     .WithVolume("seq-data", "/data");
 
+// The email provider's stub (WireMock.Net): the Identity Service sends its emails here instead of Resend, and the E2E
+// suite reads the confirmation links from its request journal. Its answers are the mappings the Identity Service keeps
+// for its own tests (stubs/resend in its repository) — one set for both, one WireMock.Net version for both.
+var resendStub = builder.AddWireMock("resend-stub", port: 5400)
+    .WithImageTag("2.30.0")
+    .WithMappingsPath(Path.GetFullPath(Path.Combine(
+        builder.AppHostDirectory, "..", "..", "..", "tbgp-identity-service", "stubs", "resend", "mappings")))
+    .WithReadStaticMappings();
+
 // ---------------------------------------------------------------------------
 // Backend services.
 // ---------------------------------------------------------------------------
 
 // What a deployment's environment file gives the Identity Service, here as environment variables under the same keys:
-// the database and Redis as connection strings, the broker, the object storage, Seq, the local owner and, once the
-// player app exists below, its address; its appsettings.json holds none of it.
+// the database and Redis as connection strings, the broker, the object storage, the email provider's stub, Seq, the
+// local owner and, once the player app exists below, its address; its appsettings.json holds none of it.
 var identity = WithSeq(builder.AddProject<Projects.IdentityService_Api>("identity"))
     .WithReference(identityDb, "Default")
     .WithReference(redis)
@@ -82,7 +91,12 @@ var identity = WithSeq(builder.AddProject<Projects.IdentityService_Api>("identit
     .WithEnvironment("ObjectStorage__ServiceUrl", "http://localhost:9000")
     .WithEnvironment("ObjectStorage__AccessKey", "minioadmin")
     .WithEnvironment("ObjectStorage__SecretKey", "minioadmin")
-    .WithEnvironment("DevEmail__OutputPath", "d:\\_Projects\\turn-based-game-platform\\dev-emails")
+    // The email provider: its stub, with the one key the stub accepts.
+    .WithEnvironment("Resend__ApiUrl", resendStub.GetEndpoint("http"))
+    .WithEnvironment("Resend__ApiKey", "stub-resend-api-key")
+    .WithEnvironment("Resend__SenderName", "Platform")
+    .WithEnvironment("Resend__SenderEmail", "noreply@stub.invalid")
+    .WithEnvironment("Resend__ConfirmationTemplateId", "email-confirmation")
     // The local stack's owner, throwaway credentials like the rest of this file: the E2E suite makes its admins through it.
     .WithEnvironment("Owner__Email", "owner@test.com")
     .WithEnvironment("Owner__Password", "Password123")
@@ -93,7 +107,8 @@ var identity = WithSeq(builder.AddProject<Projects.IdentityService_Api>("identit
     .WithEnvironment("Auth__RegistrationLimit__PermitLimit", "10000")
     .WithHttpEndpoint(port: 5100)
     .WaitFor(rabbitmq)
-    .WaitFor(redis);
+    .WaitFor(redis)
+    .WaitFor(resendStub);
 
 // The Seq sink a deployment's environment file names: its name and its address.
 IResourceBuilder<ProjectResource> WithSeq(IResourceBuilder<ProjectResource> process) => process
