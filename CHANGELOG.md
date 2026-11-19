@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **Chat, game and notification get their environment from the AppHost**, under the keys a deployment's environment file uses: the broker's connection string, credentials included (`RabbitMQ__Host`), the Identity Service's address (`Auth__Authority`) and Seq (`Serilog__WriteTo__Seq__Name`, `Serilog__WriteTo__Seq__Args__serverUrl`), each taken from the stack's own resource. Their committed `appsettings.json` no longer holds these local addresses.
+- **Both BFFs get their environment from the AppHost** the same way: Redis as a connection string, the services behind them, the identity provider, the local client secret, Seq, and their own public address of the sign-in's return (`Bff__RedirectUri`), built from their own endpoint — local and plain http, so the sign-in runs over http and their cookies are not `Secure`.
 
 ### Dependencies
 
