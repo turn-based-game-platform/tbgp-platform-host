@@ -153,11 +153,11 @@ var userBff = WithBffEnvironment(builder.AddProject<Projects.UserBffService_Api>
     .WaitFor(redis)
     .WaitFor(identity);
 
-// The Identity Service's addresses that name the processes around it: where a sign-in without a return address lands
-// (the player app) and the base of the confirmation link (its own public address).
+// The Identity Service's addresses: where a sign-in without a return address lands (the player app) and its own public
+// address — the issuer of its tokens and the base of the confirmation link, local and plain http here.
 identity
     .WithEnvironment("Auth__DefaultReturnUrl", ReferenceExpression.Create($"{userBff.GetEndpoint("http")}/"))
-    .WithEnvironment("Resend__ConfirmationBaseUrl", identity.GetEndpoint("http"));
+    .WithEnvironment("Auth__PublicAddress", identity.GetEndpoint("http"));
 
 var adminBff = WithBffEnvironment(builder.AddProject<Projects.AdminBffService_Api>("admin-bff"))
     .WithEnvironment("Bff__UserBffUrl", userBff.GetEndpoint("http"))
