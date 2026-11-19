@@ -4,7 +4,7 @@
 **.NET Aspire AppHost** — local development orchestrator for the Turn-Based Game Platform. Not a deployable service; Aspire is local-only (blueprint §17.1).
 
 ## Purpose
-Brings up the full platform locally with one command: infrastructure containers (PostgreSQL, Redis, RabbitMQ, MinIO, Seq), the email provider's stub (WireMock.Net) + all backend services + both BFFs.
+Brings up the full platform locally with one command: infrastructure containers (PostgreSQL, Redis, RabbitMQ, Garage — the object storage, Seq), the email provider's stub (WireMock.Net) + all backend services + both BFFs.
 
 ## Technology Stack
 - .NET 10, C# 14
@@ -25,9 +25,8 @@ SCENARIOS.md                 # the scenario catalog: actions and journeys, check
 - **Images:** every piece of infrastructure runs a pinned tag — PostgreSQL 18.3, Redis 8.6, RabbitMQ 4.3 are the tests' versions (`TestImages` in `Platform.Shared.Testing`) and move with them, here and in the platform release's compose together.
 - **The database cluster** is created as the services require (`POSTGRES_INITDB_ARGS`: UTF-8, the built-in `C.UTF-8`); a volume created otherwise is recreated, the services refuse it.
 - **RabbitMQ = guest/guest** (every service gets the broker's connection string, credentials included, as `RabbitMQ__Host`) — pin via `AddParameter`, never let Aspire generate a random password.
-- **MinIO** keeps its data on the named volume at `/data`, the path its image declares as a volume — mounted elsewhere, every start would leave an empty anonymous volume behind. It checks for updates at every start unless told not to: `MINIO_UPDATE=off` (and `MINIO_CALLHOME_ENABLE=off`, off by default, stated) — the stack sends nothing outward but what the product needs.
+- **The object storage is Garage** (`storage`, S3 on port 9000; MinIO is no longer maintained): one node set up at start from `garage.toml` (its region `garage`, the local throwaway RPC secret) with one access key from the environment — the local stack's throwaway one, which may create buckets: the Identity Service creates its own at start. Its data lives on the named volume `garage-data`. It sends nothing outward by itself.
 - **PostgreSQL password = `dev`** — pinned via `AddParameter` so the data volume survives restarts.
-- **MinIO** is a plain `AddContainer` (no first-party Aspire integration). `MINIO_DEFAULT_BUCKETS=identity-service` auto-creates the bucket (identity only calls `PutObjectAsync`).
 - **The email provider's stub** (`resend-stub`, port 5400): WireMock.Net's own Aspire integration (`WireMock.Net.Aspire`), its image pinned to the version the Identity Service's tests run in process (2.30.0); it answers by the mappings the Identity Service keeps (`../tbgp-identity-service/stubs/resend/mappings`, mounted — one set for the tests and the stack). Nothing is sent: the E2E suite reads a confirmation link from the stub's request journal (`/__admin/requests`).
 - **Seq** ingest on 5341 (its endpoint `ingest` is the Seq address the AppHost gives every process), UI on 5342.
 - Frontends are wired in once the Vite projects exist (frontend phase).

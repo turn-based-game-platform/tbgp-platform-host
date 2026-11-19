@@ -3,7 +3,7 @@ using Projects;
 var builder = DistributedApplication.CreateBuilder(args);
 
 // ---------------------------------------------------------------------------
-// Infrastructure containers (PostgreSQL, Redis, RabbitMQ, MinIO, Seq).
+// Infrastructure containers (PostgreSQL, Redis, RabbitMQ, the object storage, Seq).
 // Ports and credentials are pinned: the data volumes survive restarts. Every
 // process gets the stack's addresses from here, as environment variables.
 // ---------------------------------------------------------------------------
@@ -39,27 +39,19 @@ var rabbitmq = builder.AddRabbitMQ("rabbitmq", userName: rabbitUser, password: r
     .WithManagementPlugin()
     .WithDataVolume();
 
-// MinIO is not a first-party Aspire integration; run it as a plain container.
-// The official `minio/minio` image was removed from Docker Hub (repo archived
-// 2026-04-25), so we use the Alpine-maintained build from the same AGPLv3 source.
-// The data lives on the named volume mounted at /data, the path the image declares as its volume: mounted anywhere
-// else, every start would leave Docker a new empty anonymous volume for /data.
-// MINIO_DEFAULT_BUCKETS auto-creates the identity-service bucket on first start
-// (identity only calls PutObjectAsync — it never creates the bucket itself).
-// The image runs as the `minio` user (uid 100), but the named volume is owned by
-// root — run as root so MinIO can write to it.
-var minio = builder.AddContainer("minio", "alpine/minio:RELEASE.2025-10-15T17-29-55Z")
-    .WithArgs("server", "/data", "--console-address", ":9001")
-    .WithEnvironment("MINIO_ROOT_USER", "minioadmin")
-    .WithEnvironment("MINIO_ROOT_PASSWORD", "minioadmin")
-    .WithEnvironment("MINIO_DEFAULT_BUCKETS", "identity-service")
-    // Nothing goes outward: no update check at start (on by default), no health reports to the vendor (off by default).
-    .WithEnvironment("MINIO_UPDATE", "off")
-    .WithEnvironment("MINIO_CALLHOME_ENABLE", "off")
-    .WithContainerRuntimeArgs("--user", "root")
-    .WithHttpEndpoint(port: 9000, targetPort: 9000, name: "api")
-    .WithHttpEndpoint(port: 9001, targetPort: 9001, name: "console")
-    .WithVolume("minio-data", "/data");
+// The object storage: Garage, S3-compatible, one node set up at start (its layout and the one access key, which may
+// create buckets — the Identity Service makes its own at start). The services speak S3 only; the key is the local
+// stack's throwaway one: Garage wants an id of "GK" and 32 hex digits, a secret of 64.
+const string StorageRegion = "garage";
+const string StorageAccessKey = "GK000000000000000000000000000000aa";
+const string StorageSecretKey = "00000000000000000000000000000000000000000000000000000000000000aa";
+var storage = builder.AddContainer("storage", "dxflrs/garage", "v2.5.0")
+    .WithBindMount(Path.Combine(builder.AppHostDirectory, "garage.toml"), "/etc/garage.toml", isReadOnly: true)
+    .WithArgs("/garage", "server", "--single-node", "--default-access-key")
+    .WithEnvironment("GARAGE_DEFAULT_ACCESS_KEY", StorageAccessKey)
+    .WithEnvironment("GARAGE_DEFAULT_SECRET_KEY", StorageSecretKey)
+    .WithHttpEndpoint(port: 9000, targetPort: 3900, name: "s3")
+    .WithVolume("garage-data", "/var/lib/garage");
 
 // Seq: ingest on 5341 (matches Serilog.Sinks.Seq serverUrl), UI on 5342.
 // Seq requires an admin password on first run (or explicit opt-out of auth).
@@ -91,9 +83,10 @@ var identity = WithSeq(builder.AddProject<Projects.IdentityService_Api>("identit
     .WithReference(identityDb, "Default")
     .WithReference(redis)
     .WithEnvironment("RabbitMQ__Host", rabbitmq)
-    .WithEnvironment("ObjectStorage__ServiceUrl", "http://localhost:9000")
-    .WithEnvironment("ObjectStorage__AccessKey", "minioadmin")
-    .WithEnvironment("ObjectStorage__SecretKey", "minioadmin")
+    .WithEnvironment("ObjectStorage__ServiceUrl", storage.GetEndpoint("s3"))
+    .WithEnvironment("ObjectStorage__Region", StorageRegion)
+    .WithEnvironment("ObjectStorage__AccessKey", StorageAccessKey)
+    .WithEnvironment("ObjectStorage__SecretKey", StorageSecretKey)
     // The email provider: its stub, with the one key the stub accepts.
     .WithEnvironment("Resend__ApiUrl", resendStub.GetEndpoint("http"))
     .WithEnvironment("Resend__ApiKey", "stub-resend-api-key")
@@ -113,6 +106,7 @@ var identity = WithSeq(builder.AddProject<Projects.IdentityService_Api>("identit
     .WithHttpEndpoint(port: 5100)
     .WaitFor(rabbitmq)
     .WaitFor(redis)
+    .WaitFor(storage)
     .WaitFor(resendStub);
 
 // The Seq sink a deployment's environment file names: its name and its address.
@@ -167,7 +161,7 @@ IResourceBuilder<ProjectResource> WithBffEnvironment(IResourceBuilder<ProjectRes
     .WithEnvironment("Bff__RedirectUri", ReferenceExpression.Create($"{bff.GetEndpoint("http")}/signin-oidc"));
 
 var userBff = WithBffEnvironment(builder.AddProject<Projects.UserBffService_Api>("user-bff"))
-    .WithEnvironment("Bff__MediaUrl", minio.GetEndpoint("api"))
+    .WithEnvironment("Bff__MediaUrl", storage.GetEndpoint("s3"))
     .WithHttpEndpoint(port: 5200)
     .WithReference(redis)
     .WaitFor(redis)

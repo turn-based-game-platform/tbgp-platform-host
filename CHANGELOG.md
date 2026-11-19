@@ -35,6 +35,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Every start of the stack left an empty anonymous volume behind:** MinIO's image declares `/data` as a volume, and
   the data was mounted elsewhere. The named volume `minio-data` is now mounted at `/data` — its content is the data
   folder itself, so nothing moves.
+- **The object storage is Garage instead of MinIO**, which is no longer maintained: one node set up at start from
+  `garage.toml` with the local stack's throwaway key; the Identity Service gets its address, region and key
+  (`ObjectStorage__*`) and creates its bucket itself — MinIO's `MINIO_DEFAULT_BUCKETS` was never read by its image, so
+  no avatar could be uploaded. **Reset the Identity Service's local database once** (`InitialCreate` was regenerated).
 - **MinIO checked for updates at every start**, a request to its vendor's download server: it is told not to
   (`MINIO_UPDATE=off`), and its health reports to the vendor are stated off (`MINIO_CALLHOME_ENABLE=off`). The other
   pieces of the stack send nothing by themselves (Seq's update checks and usage reports are off by default).
