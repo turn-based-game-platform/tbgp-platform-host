@@ -43,7 +43,7 @@ public static class Auth
         }
 
         // The link points at the Identity Service's own confirmation page; it confirms and leads on to sign-in.
-        var confirmationUrl = await DevEmails.ReadConfirmationLinkAsync(email);
+        var confirmationUrl = await EmailProviderStub.ReadConfirmationLinkAsync(email);
         var confirm = await identity.GetAsync(confirmationUrl);
         if (confirm.StatusCode != HttpStatusCode.Redirect
             || !confirm.Headers.Location!.OriginalString.StartsWith("/login", StringComparison.Ordinal))

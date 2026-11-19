@@ -19,6 +19,7 @@ public static class TestConfig
     public static string GameBaseUrl => Env("E2E_GAME", "http://localhost:5102");
     public static string NotificationBaseUrl => Env("E2E_NOTIFICATION", "http://localhost:5103");
     public static string SeqBaseUrl => Env("E2E_SEQ", "http://localhost:5342");
+    public static string ResendStubBaseUrl => Env("E2E_RESEND_STUB", "http://localhost:5400");
 
     private static string Env(string name, string fallback)
     {
