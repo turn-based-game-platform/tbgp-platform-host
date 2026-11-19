@@ -15,13 +15,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   picture through the user BFF, another player's page reads it at `/avatars/{id}` with the session cookie alone, no
   CSRF header, and gets a WebP image the browser keeps for good at its version; without a session, nothing.
 - **The release is checked against the local stack** (`ComposeSyncTests`, no stack needed): the compose file of
-  `tbgp-deploy`, checked out beside this repository, runs PostgreSQL, Redis, RabbitMQ, Garage and Seq at the very tags
-  the AppHost runs, and each process's environment file there holds the very keys the AppHost gives that process — both
-  ways, the values aside; the edge's trust (`ForwardedHeaders`) is the release's alone. A key or a tag moves in both
-  places together.
+  `tbgp-deploy`, checked out beside this repository and read with a YAML parser, runs PostgreSQL, Redis, RabbitMQ,
+  Garage and Seq at the very tags the AppHost runs and with its environment, key and value — the cluster's arguments
+  among them — the credentials aside (files there, throwaway variables here); each process's environment file there
+  holds the very keys the AppHost gives that process, both ways, the values aside, and none outside a section; the
+  edge's trust (`ForwardedHeaders`) is the release's alone. A key, a variable or a tag moves in both places together.
 - **The log viewer calls nowhere by itself** (`NothingOutwardTests`, on a running stack): Seq's update checks and its
-  reports, settings of its own data, are read from its API and are all off — the default of its image, so a version
-  that turns one on is seen, in the local stack and the release alike.
+  reports of its usage and its own errors, settings of its own data, are read from its API and are all off — the
+  default of its image, so a version that turns one on is seen, in the local stack and the release alike.
 - **The E2E suite runs against the platform's compose release too**, through its edge: with `E2E_USER_BFF`,
   `E2E_ADMIN_BFF`, `E2E_IDENTITY` set to `http://localhost`, `http://admin.localhost`, `http://auth.localhost` (the
   scenario matrix left out — the services in Production publish no API document). Every HTTP client of the suite takes
@@ -64,6 +65,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Moved .NET Aspire to **13.6.5** — the AppHost SDK and every `Aspire.Hosting.*` package (GHSA-f7vh-h5g3-7jrh, CVE-2026-120006: on macOS the dashboard's sign-in cookie could reach a container a resource link leads to). The pin of the transitive `MessagePack` is gone: Aspire 13.6.5 itself requires 2.5.307, past the fix of GHSA-qhrr-8q5h-9q3h.
 - Moved `Microsoft.AspNetCore.SignalR.Client` to the security servicing release **10.0.15** (from 10.0.13).
+- Tests: added `YamlDotNet` **18.1.0** (the release's compose file read as YAML) — the version `Aspire.Hosting` itself
+  runs on, so nothing new enters the build.
 
 ## [0.2.0] - 2026-11-09
 
