@@ -171,4 +171,11 @@ identity
     .WithEnvironment("Clients__AdminBff__RedirectUri", ReferenceExpression.Create($"{adminBff.GetEndpoint("http")}/signin-oidc"))
     .WithEnvironment("Clients__AdminBff__ClientSecret", LocalClientSecret);
 
+// The keys of the Identity Service's tokens (signing, encryption): the local stack's throwaway ones, committed like the
+// other local credentials and the same at every start, so the codes and refresh tokens it issued stay readable.
+var localKeys = Path.Combine(builder.AppHostDirectory, "LocalKeys");
+identity
+    .WithEnvironment("Auth__Keys__Signing", File.ReadAllText(Path.Combine(localKeys, "token-signing.pem")))
+    .WithEnvironment("Auth__Keys__Encryption", File.ReadAllText(Path.Combine(localKeys, "token-encryption.pem")));
+
 builder.Build().Run();
