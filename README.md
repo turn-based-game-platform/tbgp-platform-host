@@ -11,6 +11,7 @@ Local development orchestrator for the Turn-Based Game Platform. Uses **.NET Asp
 | RabbitMQ 4.3 (management) | `rabbitmq:4.3-management` | 5672 (AMQP), 15672 (UI) |
 | MinIO | `alpine/minio:RELEASE.2025-10-15T17-29-55Z` | 9000 (API), 9001 (console) |
 | Seq | `datalust/seq:2026.1.17526` | 5341 (ingest), 5342 (UI) |
+| The email provider's stub (WireMock.Net) | `sheyenrath/wiremock.net-alpine:2.30.0` | 5400 (API and its journal, `/__admin`) |
 | Identity Service | `IdentityService.Api` | 5100 |
 | Chat Service | `ChatService.Api` | 5101 |
 | Game Service | `GameService.Api` | 5102 |
