@@ -53,6 +53,9 @@ var minio = builder.AddContainer("minio", "alpine/minio:RELEASE.2025-10-15T17-29
     .WithEnvironment("MINIO_ROOT_USER", "minioadmin")
     .WithEnvironment("MINIO_ROOT_PASSWORD", "minioadmin")
     .WithEnvironment("MINIO_DEFAULT_BUCKETS", "identity-service")
+    // Nothing goes outward: no update check at start (on by default), no health reports to the vendor (off by default).
+    .WithEnvironment("MINIO_UPDATE", "off")
+    .WithEnvironment("MINIO_CALLHOME_ENABLE", "off")
     .WithContainerRuntimeArgs("--user", "root")
     .WithHttpEndpoint(port: 9000, targetPort: 9000, name: "api")
     .WithHttpEndpoint(port: 9001, targetPort: 9001, name: "console")

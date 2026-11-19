@@ -35,6 +35,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Every start of the stack left an empty anonymous volume behind:** MinIO's image declares `/data` as a volume, and
   the data was mounted elsewhere. The named volume `minio-data` is now mounted at `/data` — its content is the data
   folder itself, so nothing moves.
+- **MinIO checked for updates at every start**, a request to its vendor's download server: it is told not to
+  (`MINIO_UPDATE=off`), and its health reports to the vendor are stated off (`MINIO_CALLHOME_ENABLE=off`). The other
+  pieces of the stack send nothing by themselves (Seq's update checks and usage reports are off by default).
 
 ### Dependencies
 
