@@ -20,6 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   among them — the credentials aside (files there, throwaway variables here); each process's environment file there
   holds the very keys the AppHost gives that process, both ways, the values aside, and none outside a section; the
   edge's trust (`ForwardedHeaders`) is the release's alone. A key, a variable or a tag moves in both places together.
+  The AppHost's environment is read as it would be published (`ExecutionConfigurationBuilder`, not Aspire's obsolete
+  `GetEnvironmentVariableValuesAsync`), and a failure while reading it stops the check instead of comparing a part.
 - **The log viewer calls nowhere by itself** (`NothingOutwardTests`, on a running stack): Seq's update checks and its
   reports of its usage and its own errors, settings of its own data, are read from its API and are all off — the
   default of its image, so a version that turns one on is seen, in the local stack and the release alike.
