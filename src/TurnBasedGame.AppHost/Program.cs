@@ -5,8 +5,8 @@ var builder = DistributedApplication.CreateBuilder(args);
 // ---------------------------------------------------------------------------
 // Infrastructure containers (PostgreSQL, Redis, RabbitMQ, MinIO, Seq).
 // Ports and credentials are pinned: the data volumes survive restarts, and the
-// identity service and the BFFs still find the local stack at the addresses
-// their committed appsettings.json names (until they read their environment).
+// identity service still finds the local stack at the addresses its committed
+// appsettings.json names (until it reads its environment).
 // ---------------------------------------------------------------------------
 
 // PostgreSQL: services connect via the injected ConnectionStrings:Default, but
@@ -92,14 +92,17 @@ var identity = builder.AddProject<Projects.IdentityService_Api>("identity")
     .WaitFor(rabbitmq)
     .WaitFor(redis);
 
+// The Seq sink a deployment's environment file names: its name and its address.
+IResourceBuilder<ProjectResource> WithSeq(IResourceBuilder<ProjectResource> process) => process
+    .WithEnvironment("Serilog__WriteTo__Seq__Name", "Seq")
+    .WithEnvironment("Serilog__WriteTo__Seq__Args__serverUrl", seq.GetEndpoint("ingest"));
+
 // What a deployment's environment file gives chat, game and notification, here as environment variables under the same
 // keys: the broker (its connection string, credentials included), the identity provider and Seq. Their appsettings.json
 // holds none of it; the database and Redis come from WithReference as connection strings.
-IResourceBuilder<ProjectResource> WithServiceEnvironment(IResourceBuilder<ProjectResource> service) => service
+IResourceBuilder<ProjectResource> WithServiceEnvironment(IResourceBuilder<ProjectResource> service) => WithSeq(service)
     .WithEnvironment("RabbitMQ__Host", rabbitmq)
-    .WithEnvironment("Auth__Authority", identity.GetEndpoint("http"))
-    .WithEnvironment("Serilog__WriteTo__Seq__Name", "Seq")
-    .WithEnvironment("Serilog__WriteTo__Seq__Args__serverUrl", seq.GetEndpoint("ingest"));
+    .WithEnvironment("Auth__Authority", identity.GetEndpoint("http"));
 
 var chat = WithServiceEnvironment(builder.AddProject<Projects.ChatService_Api>("chat"))
     .WithReference(chatDb, "Default")
@@ -124,13 +127,31 @@ var notification = WithServiceEnvironment(builder.AddProject<Projects.Notificati
 // BFFs.
 // ---------------------------------------------------------------------------
 
-var userBff = builder.AddProject<Projects.UserBffService_Api>("user-bff")
+// The local stack's throwaway client secret of both BFFs, the one the Identity Service seeds their clients with.
+const string LocalClientSecret = "dev-secret-change-me";
+
+// What a deployment's environment file gives a BFF, here as environment variables under the same keys: the services
+// behind it, the identity provider, its client secret, its own public address (where the identity provider sends the
+// browser back after a sign-in, built from its own endpoint) and Seq. Its appsettings.json holds none of it; Redis comes
+// from WithReference as a connection string.
+IResourceBuilder<ProjectResource> WithBffEnvironment(IResourceBuilder<ProjectResource> bff) => WithSeq(bff)
+    .WithEnvironment("Bff__IdentityUrl", identity.GetEndpoint("http"))
+    .WithEnvironment("Bff__ChatUrl", chat.GetEndpoint("http"))
+    .WithEnvironment("Bff__GameUrl", game.GetEndpoint("http"))
+    .WithEnvironment("Bff__NotificationUrl", notification.GetEndpoint("http"))
+    .WithEnvironment("Bff__Authority", identity.GetEndpoint("http"))
+    .WithEnvironment("Bff__ClientSecret", LocalClientSecret)
+    .WithEnvironment("Bff__RedirectUri", ReferenceExpression.Create($"{bff.GetEndpoint("http")}/signin-oidc"));
+
+var userBff = WithBffEnvironment(builder.AddProject<Projects.UserBffService_Api>("user-bff"))
+    .WithEnvironment("Bff__MediaUrl", minio.GetEndpoint("api"))
     .WithHttpEndpoint(port: 5200)
     .WithReference(redis)
     .WaitFor(redis)
     .WaitFor(identity);
 
-var adminBff = builder.AddProject<Projects.AdminBffService_Api>("admin-bff")
+var adminBff = WithBffEnvironment(builder.AddProject<Projects.AdminBffService_Api>("admin-bff"))
+    .WithEnvironment("Bff__UserBffUrl", userBff.GetEndpoint("http"))
     .WithHttpEndpoint(port: 5300)
     .WithReference(redis)
     .WaitFor(redis)
