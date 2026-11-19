@@ -51,7 +51,7 @@ public sealed class RealtimeAndTraceScenarioTests : ScenarioBase
         var session = await sessionStarted.Task.WaitAsync(PushTimeout);
 
         TestLog.Step(4, 4, "that trace holds the chat service's line and the game service's");
-        using var seq = new HttpClient { BaseAddress = new Uri(TestConfig.SeqBaseUrl + "/") };
+        using var seq = new HttpClient(TestHttp.Handler()) { BaseAddress = new Uri(TestConfig.SeqBaseUrl + "/") };
         var filter = Uri.EscapeDataString($"@TraceId = '{traceId}'");
         await EventuallyAsync(
             async () =>
