@@ -161,7 +161,6 @@ IResourceBuilder<ProjectResource> WithBffEnvironment(IResourceBuilder<ProjectRes
     .WithEnvironment("Bff__RedirectUri", ReferenceExpression.Create($"{bff.GetEndpoint("http")}/signin-oidc"));
 
 var userBff = WithBffEnvironment(builder.AddProject<Projects.UserBffService_Api>("user-bff"))
-    .WithEnvironment("Bff__MediaUrl", storage.GetEndpoint("s3"))
     .WithHttpEndpoint(port: 5200)
     .WithReference(redis)
     .WaitFor(redis)
