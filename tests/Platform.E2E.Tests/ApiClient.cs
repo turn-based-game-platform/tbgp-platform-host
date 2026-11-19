@@ -17,11 +17,7 @@ public sealed class ApiClient
     public ApiClient(string baseUrl)
     {
         _baseUrl = baseUrl.TrimEnd('/');
-        _http = new HttpClient(new HttpClientHandler
-        {
-            AllowAutoRedirect = false,
-            UseCookies = true
-        })
+        _http = new HttpClient(TestHttp.Handler())
         {
             BaseAddress = new Uri(_baseUrl + "/"),
             Timeout = TimeSpan.FromSeconds(30)

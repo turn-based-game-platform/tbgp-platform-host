@@ -34,7 +34,7 @@ SCENARIOS.md                 # the scenario catalog: actions and journeys, check
 
 ## E2E tests
 - `tests/Platform.E2E.Tests` runs cross-service scenarios through the BFFs (chat and soft-delete, a game from an invite, ban and deactivation, the owner and admins, access, an admin's game actions and the systems overview, pushes and one trace across the broker, an avatar uploaded and read as an `<img>` reads it — the session cookie alone, no CSRF header). Admins are made through the seeded dev owner over the API; no scenario touches a database.
-- **External mode (default):** targets a running stack; base URLs from `E2E_*` env vars (fallback: fixed dev ports; the email provider's stub — `E2E_RESEND_STUB`, 5400). **Managed mode:** `E2E_MODE=managed` starts/stops the AppHost via `Aspire.Hosting.Testing`.
+- **External mode (default):** targets a running stack; base URLs from `E2E_*` env vars (fallback: fixed dev ports; the email provider's stub — `E2E_RESEND_STUB`, 5400). The platform's compose release is such a stack too: `E2E_USER_BFF=http://localhost`, `E2E_ADMIN_BFF=http://admin.localhost`, `E2E_IDENTITY=http://auth.localhost`, the matrix left out (`--filter "FullyQualifiedName!~ScenarioMatrixTests"`: no API documents in Production). Every HTTP client comes from `TestHttp.Handler()`, which takes a name under `.localhost` as the loopback (Windows does not resolve such names) and uses no proxy. **Managed mode:** `E2E_MODE=managed` starts/stops the AppHost via `Aspire.Hosting.Testing`.
 - Tests are idempotent (unique emails per run). Do NOT run them in CI by default — they need a full stack + Docker.
 
 ## Scenario catalog

@@ -53,13 +53,13 @@ public sealed class AvatarScenarioTests : ScenarioBase
         response.Headers.CacheControl.Extensions.Should().Contain(directive => directive.Name == "immutable");
 
         TestLog.Step(4, 4, "without a session there is no avatar");
-        using var stranger = new HttpClient { BaseAddress = new Uri(TestConfig.UserBffBaseUrl) };
+        using var stranger = new HttpClient(TestHttp.Handler()) { BaseAddress = new Uri(TestConfig.UserBffBaseUrl) };
         (await stranger.GetAsync(avatar)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
     // What an <img> sends: the session cookie, and no header of its own.
     private static HttpClient ImgOf(BffClient player) =>
-        new(new HttpClientHandler { CookieContainer = player.Cookies, AllowAutoRedirect = false })
+        new(TestHttp.Handler(player.Cookies))
         {
             BaseAddress = player.BaseAddress
         };

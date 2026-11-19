@@ -10,7 +10,7 @@ namespace TurnBasedGame.Platform.E2E.Tests;
 /// </summary>
 public static class EmailProviderStub
 {
-    private static readonly HttpClient Client = new() { BaseAddress = new Uri(TestConfig.ResendStubBaseUrl) };
+    private static readonly HttpClient Client = new(TestHttp.Handler()) { BaseAddress = new Uri(TestConfig.ResendStubBaseUrl) };
 
     /// <summary>Waits for the link: the email goes through the outbox, the broker and a consumer first.</summary>
     public static async Task<string> ReadConfirmationLinkAsync(string email)
