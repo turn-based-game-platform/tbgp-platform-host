@@ -57,7 +57,7 @@ The machine reads these columns strictly; a cell it cannot read fails the check,
 | PLR-04 | Player | See several players at once (the names and badges in a list) | Signed in | user-bff `GET /api/players/by-ids` | identity GET /players/by-ids | — | PlayerEndpointsTests | done |
 | PLR-05 | Player | Change own display name | Signed in | user-bff `PUT /api/players/me/display-name` | identity PUT /players/me/display-name | — | PlayerEndpointsTests; RequestValidationTests | done |
 | PLR-06 | Player | Upload an avatar | Signed in | user-bff `PUT /api/players/me/avatar` | identity PUT /players/me/avatar | — | AvatarUploadTests | done |
-| PLR-07 | Player | See an avatar (the route exists; whether the object store serves the forwarded request is not checked yet) | Signed in, an avatar uploaded | user-bff `GET /media/{bucket}/{key}` | minio GET /{bucket}/{key} | — | — | 0.4.2 |
+| PLR-07 | Player | See an avatar in the size the screen needs (64, 128, 256), kept by the browser for good at its version | Signed in, an avatar uploaded | user-bff `GET /api/players/{id}/avatar` | identity GET /players/{id}/avatar | — | AvatarUploadTests | done |
 | PLR-08 | Player | Deactivate own account | Signed in, not the owner | user-bff `DELETE /api/players/me` | identity DELETE /players/me | — | PlayerEndpointsTests; BanScenarioTests | done |
 | PLR-09 | Player | Block another player: no messages or invites from them | Signed in | — | — | — | — | 0.6.0 |
 | CHAT-01 | Player | Start a conversation with another player, or reopen it | Signed in | user-bff `POST /api/conversations` | chat POST /conversations | — | FindOrCreateRaceTests; ChatDialogScenarioTests | done |
