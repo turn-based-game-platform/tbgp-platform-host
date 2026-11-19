@@ -43,7 +43,7 @@ The Aspire dashboard opens automatically and shows every resource, its endpoint,
 
 `tests/Platform.E2E.Tests` runs cross-service scenarios through the BFFs, as a player's or an admin's app would: a chat with a deleted message, a game from an invite played turn by turn, a ban and a deactivation, the owner making and unmaking an admin, who reaches what through each BFF, an admin's verdict and rollback, the systems overview, pushes through the hub and one trace across the broker, an avatar uploaded and shown as an `<img>` shows it. Players register through the Identity Service's pages; admins are made through the seeded dev owner over the API; no scenario touches a database. Two modes:
 
-- **External (default):** targets an already-running stack (`dotnet run` on the AppHost). Base URLs come from `E2E_*` env vars, falling back to the fixed dev ports. A confirmation link comes from the request journal of the email provider's stub (`E2E_RESEND_STUB`, port 5400), as Resend would put it into the email.
+- **External (default):** targets an already-running stack (`dotnet run` on the AppHost). Base URLs come from `E2E_*` env vars, falling back to the fixed dev ports. A confirmation link comes from the request journal of the email provider's stub (`E2E_RESEND_STUB`, port 5400), as Resend would put it into the email. The platform's compose release (`tbgp-deploy`) is such a stack too, through its edge: `E2E_USER_BFF=http://localhost`, `E2E_ADMIN_BFF=http://admin.localhost`, `E2E_IDENTITY=http://auth.localhost`, the scenario matrix left out (its services, in Production, publish no API document).
 - **Managed:** `E2E_MODE=managed` makes the fixture start/stop the whole AppHost itself via `Aspire.Hosting.Testing`.
 
 ```bash
@@ -61,3 +61,7 @@ Tests are idempotent (unique emails per run) so they can be re-run against a per
 ## Scenario catalog
 
 [`SCENARIOS.md`](SCENARIOS.md) lists what players, admins, the owner and the system do on the platform, step by step, with the endpoints, events and pushes behind each step and the tests that prove it; the journeys are the E2E tests above. `ScenarioMatrixTests` runs with the E2E suite and checks the catalog against the running platform both ways — every operation of the services' and the BFFs' OpenAPI documents is in a step, and a step names only operations, events and pushes that exist.
+
+## The release against this stack
+
+`ComposeSyncTests` needs no stack: it builds the AppHost's model without starting it and holds the platform's compose release (`../tbgp-deploy`, checked out beside this repository) to it — the infrastructure's images at the same tags, and each process's environment file with the very keys the AppHost gives that process, both ways (the values aside; only the edge's trust, `ForwardedHeaders`, is the release's alone). `NothingOutwardTests` runs on either stack: the log viewer's own outward settings — update checks, telemetry — are all off.
