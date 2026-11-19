@@ -14,9 +14,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The E2E suite uploads an avatar and reads it as an `<img>` does** (`AvatarScenarioTests`): one player uploads a
   picture through the user BFF, another player's page reads it at `/avatars/{id}` with the session cookie alone, no
   CSRF header, and gets a WebP image the browser keeps for good at its version; without a session, nothing.
-- **The release's infrastructure is checked against the local stack's** (`ComposeSyncTests`, no stack needed): the
-  compose file of `tbgp-deploy`, checked out beside this repository, runs PostgreSQL, Redis, RabbitMQ, Garage and Seq
-  at the very tags the AppHost runs, so they move together.
+- **The release is checked against the local stack** (`ComposeSyncTests`, no stack needed): the compose file of
+  `tbgp-deploy`, checked out beside this repository, runs PostgreSQL, Redis, RabbitMQ, Garage and Seq at the very tags
+  the AppHost runs, and each process's environment file there holds the very keys the AppHost gives that process — both
+  ways, the values aside; the edge's trust (`ForwardedHeaders`) is the release's alone. A key or a tag moves in both
+  places together.
+- **The log viewer calls nowhere by itself** (`NothingOutwardTests`, on a running stack): Seq's update checks and its
+  reports, settings of its own data, are read from its API and are all off — the default of its image, so a version
+  that turns one on is seen, in the local stack and the release alike.
 - **The E2E suite runs against the platform's compose release too**, through its edge: with `E2E_USER_BFF`,
   `E2E_ADMIN_BFF`, `E2E_IDENTITY` set to `http://localhost`, `http://admin.localhost`, `http://auth.localhost` (the
   scenario matrix left out — the services in Production publish no API document). Every HTTP client of the suite takes
@@ -36,6 +41,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Both BFFs get their environment from the AppHost** the same way: Redis as a connection string, the services behind them, the identity provider, the local client secret, Seq, and their own public address of the sign-in's return (`Bff__RedirectUri`), built from their own endpoint — local and plain http, so the sign-in runs over http and their cookies are not `Secure`.
 - **The user BFF no longer gets the object storage's address** (`Bff__MediaUrl`): an avatar is read through the
   Identity Service, and nothing reaches the storage through a BFF.
+- **A failing check names every problem it found:** the scenario matrix and the release's checks listed only the first
+  (FluentAssertions' `BeEmpty` on a collection names its first item), which hid the rest. The matrix reads the API
+  documents, and the trace scenario Seq, through the suite's own HTTP handler, as every other client of the suite does.
 
 ### Removed
 
