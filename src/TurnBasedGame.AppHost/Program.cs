@@ -4,9 +4,8 @@ var builder = DistributedApplication.CreateBuilder(args);
 
 // ---------------------------------------------------------------------------
 // Infrastructure containers (PostgreSQL, Redis, RabbitMQ, MinIO, Seq).
-// Ports and credentials are pinned: the data volumes survive restarts, and the
-// identity service still finds the local stack at the addresses its committed
-// appsettings.json names (until it reads its environment).
+// Ports and credentials are pinned: the data volumes survive restarts. Every
+// process gets the stack's addresses from here, as environment variables.
 // ---------------------------------------------------------------------------
 
 // PostgreSQL: services connect via the injected ConnectionStrings:Default, but
@@ -73,9 +72,13 @@ var seq = builder.AddContainer("seq", "datalust/seq:2026.1.17526")
 // Backend services.
 // ---------------------------------------------------------------------------
 
-var identity = builder.AddProject<Projects.IdentityService_Api>("identity")
+// What a deployment's environment file gives the Identity Service, here as environment variables under the same keys:
+// the database and Redis as connection strings, the broker, the object storage, Seq, the local owner and, once the
+// player app exists below, its address; its appsettings.json holds none of it.
+var identity = WithSeq(builder.AddProject<Projects.IdentityService_Api>("identity"))
     .WithReference(identityDb, "Default")
     .WithReference(redis)
+    .WithEnvironment("RabbitMQ__Host", rabbitmq)
     .WithEnvironment("ObjectStorage__ServiceUrl", "http://localhost:9000")
     .WithEnvironment("ObjectStorage__AccessKey", "minioadmin")
     .WithEnvironment("ObjectStorage__SecretKey", "minioadmin")
@@ -149,6 +152,12 @@ var userBff = WithBffEnvironment(builder.AddProject<Projects.UserBffService_Api>
     .WithReference(redis)
     .WaitFor(redis)
     .WaitFor(identity);
+
+// The Identity Service's addresses that name the processes around it: where a sign-in without a return address lands
+// (the player app) and the base of the confirmation link (its own public address).
+identity
+    .WithEnvironment("Auth__DefaultReturnUrl", ReferenceExpression.Create($"{userBff.GetEndpoint("http")}/"))
+    .WithEnvironment("Resend__ConfirmationBaseUrl", identity.GetEndpoint("http"));
 
 var adminBff = WithBffEnvironment(builder.AddProject<Projects.AdminBffService_Api>("admin-bff"))
     .WithEnvironment("Bff__UserBffUrl", userBff.GetEndpoint("http"))
