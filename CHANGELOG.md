@@ -17,9 +17,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The release is checked against the local stack** (`ComposeSyncTests`, no stack needed): the compose file of
   `tbgp-deploy`, checked out beside this repository and read with a YAML parser, runs PostgreSQL, Redis, RabbitMQ,
   Garage and Seq at the very tags the AppHost runs and with its environment, key and value — the cluster's arguments
-  among them — the credentials aside (files there, throwaway variables here); each process's environment file there
-  holds the very keys the AppHost gives that process, both ways, the values aside, and none outside a section; the
-  edge's trust (`ForwardedHeaders`) is the release's alone. A key, a variable or a tag moves in both places together.
+  among them — the credentials aside (files there, throwaway variables here); each process gets there, from its
+  environment file and its variables in the compose file together, the very keys the AppHost gives it, both ways, the
+  values aside, none given by both and none outside a section in the file; the edge's trust (`ForwardedHeaders`) is the
+  release's alone; every process gets the shared .NET environment (Production, the processor count), which a merge
+  would drop from a service with variables of its own. YAML's merge keys are read as Compose reads them (shallow). A
+  key, a variable or a tag moves in both places together.
   The AppHost's environment is read as it would be published (`ExecutionConfigurationBuilder`, not Aspire's obsolete
   `GetEnvironmentVariableValuesAsync`), and a failure while reading it stops the check instead of comparing a part.
 - **The log viewer calls nowhere by itself** (`NothingOutwardTests`, on a running stack): Seq's update checks and its
@@ -30,8 +33,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   scenario matrix left out — the services in Production publish no API document). Every HTTP client of the suite takes
   a name under `.localhost` as this machine's loopback, as a browser does; the system resolver of Windows knows no such
   name.
+- **The systems overview's scenario checks the platform's version** (`TheSystemsOverview_CoversEveryComponent`): the
+  version the admin app shows is the one the player app shows, and not empty — the release gives both BFFs one.
 
 ### Changed
+
+- **Both BFFs get the platform's version from the AppHost**, `Platform__Version=local`: it left their `appsettings.json`
+  for the release's `compose.yaml`, and the local stack is no release.
 
 - **The Identity Service's emails go to the email provider's stub** (`resend-stub`, port 5400): a WireMock.Net container
   through WireMock.Net's own Aspire integration, its image pinned (2.30.0), answering by the mappings the Identity
