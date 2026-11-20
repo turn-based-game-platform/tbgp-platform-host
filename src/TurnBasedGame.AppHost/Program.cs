@@ -150,7 +150,8 @@ const string LocalClientSecret = "dev-secret-change-me";
 // What a deployment's environment file gives a BFF, here as environment variables under the same keys: the services
 // behind it, the identity provider, its client secret, its own public address (where the identity provider sends the
 // browser back after a sign-in, built from its own endpoint) and Seq. Its appsettings.json holds none of it; Redis comes
-// from WithReference as a connection string.
+// from WithReference as a connection string. And what the platform's release gives it: the platform's version — none
+// here, the local stack is no release.
 IResourceBuilder<ProjectResource> WithBffEnvironment(IResourceBuilder<ProjectResource> bff) => WithSeq(bff)
     .WithEnvironment("Bff__IdentityUrl", identity.GetEndpoint("http"))
     .WithEnvironment("Bff__ChatUrl", chat.GetEndpoint("http"))
@@ -158,7 +159,8 @@ IResourceBuilder<ProjectResource> WithBffEnvironment(IResourceBuilder<ProjectRes
     .WithEnvironment("Bff__NotificationUrl", notification.GetEndpoint("http"))
     .WithEnvironment("Bff__Authority", identity.GetEndpoint("http"))
     .WithEnvironment("Bff__ClientSecret", LocalClientSecret)
-    .WithEnvironment("Bff__RedirectUri", ReferenceExpression.Create($"{bff.GetEndpoint("http")}/signin-oidc"));
+    .WithEnvironment("Bff__RedirectUri", ReferenceExpression.Create($"{bff.GetEndpoint("http")}/signin-oidc"))
+    .WithEnvironment("Platform__Version", "local");
 
 var userBff = WithBffEnvironment(builder.AddProject<Projects.UserBffService_Api>("user-bff"))
     .WithHttpEndpoint(port: 5200)

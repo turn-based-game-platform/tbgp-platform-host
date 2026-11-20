@@ -40,15 +40,15 @@ public sealed class ComposeSyncTests
         ["storage"] = ["GARAGE_DEFAULT_ACCESS_KEY", "GARAGE_DEFAULT_SECRET_KEY", "GARAGE_RPC_SECRET"],
     };
 
-    // The AppHost's project and the release's environment file of each .NET process.
-    private static readonly (string Resource, string File)[] Processes =
+    // The AppHost's project, the compose file's service and the release's environment file of each .NET process.
+    private static readonly (string Resource, string Service, string File)[] Processes =
     [
-        ("identity", "identity.json"),
-        ("chat", "chat.json"),
-        ("game", "game.json"),
-        ("notification", "notification.json"),
-        ("user-bff", "user-bff.json"),
-        ("admin-bff", "admin-bff.json"),
+        ("identity", "identity", "identity.json"),
+        ("chat", "chat", "chat.json"),
+        ("game", "game", "game.json"),
+        ("notification", "notification", "notification.json"),
+        ("user-bff", "user-bff", "user-bff.json"),
+        ("admin-bff", "admin-bff", "admin-bff.json"),
     ];
 
     // The keys only the release's environment holds, by their prefix, each with its reason.
@@ -114,29 +114,50 @@ public sealed class ComposeSyncTests
     }
 
     [Test]
-    public async Task TheReleasesEnvironmentFiles_ShouldHoldTheKeysTheLocalStackGives()
+    public async Task TheReleasesProcesses_ShouldGetTheKeysTheLocalStackGives()
     {
+        var compose = ComposeFile();
+        var services = (YamlMappingNode)compose["services"];
+        // What every .NET process of the release shares (Production, the server's processor count). A service that sets
+        // variables of its own replaces it whole unless it merges it in again — and the loss would go unseen.
+        var shared = Entries(Child(compose, SharedDotnetEnvironment) as YamlMappingNode
+                ?? throw new InvalidOperationException($"The release's compose file has no mapping {SharedDotnetEnvironment}."))
+            .ToDictionary(variable => variable.Key, variable => ((YamlScalarNode)variable.Value).Value);
         await using var builder = await DistributedApplicationTestingBuilder.CreateAsync<Projects.TurnBasedGame_AppHost>();
 
         var mismatches = new List<string>();
-        foreach (var (resourceName, file) in Processes)
+        foreach (var (resourceName, service, file) in Processes)
         {
             var process = builder.Resources.OfType<ProjectResource>().Single(r => r.Name == resourceName);
-            var variables = await EnvironmentOf(process);
-            // A process reads its settings by section only (a settings class per section), so a setting is a section's
-            // key ("Section__Key"); a flat variable is the runtime's own, no setting — the environment's name, the launch
-            // profile, OpenTelemetry's switches, the connection properties of a reference (REDIS_HOST, DEFAULT_URI).
-            var local = variables.Keys
-                .Where(key => key.Contains("__", StringComparison.Ordinal))
-                .Select(key => key.Replace("__", ":", StringComparison.Ordinal))
-                .ToHashSet(StringComparer.OrdinalIgnoreCase);
-            var released = EnvironmentFileKeys(DeployFile("environment", file));
+            var local = Settings(await EnvironmentOf(process));
+            // The release gives a process its environment file (the deployment's) and its compose variables (the
+            // release's own, such as the platform's version).
+            var composeEnvironment = ComposeEnvironment(Service(services, service));
+            var inTheFile = EnvironmentFileKeys(DeployFile("environment", file));
+            var inTheComposeFile = Settings(composeEnvironment);
+            var released = inTheFile.Union(inTheComposeFile, StringComparer.OrdinalIgnoreCase).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-            var outsideASection = released.Where(key => !key.Contains(':', StringComparison.Ordinal)).Order().ToList();
+            var withoutTheShared = shared
+                .Where(variable => composeEnvironment.GetValueOrDefault(variable.Key) != variable.Value)
+                .Select(variable => variable.Key).Order().ToList();
+            if (withoutTheShared.Count > 0)
+            {
+                mismatches.Add($"{resourceName}: runs without the shared .NET environment's {string.Join(", ", withoutTheShared)}");
+            }
+
+            var outsideASection = inTheFile.Where(key => !key.Contains(':', StringComparison.Ordinal)).Order().ToList();
             if (outsideASection.Count > 0)
             {
                 mismatches.Add($"{resourceName}: the release's file holds keys outside a section, which no process reads: " +
                     string.Join(", ", outsideASection));
+            }
+
+            // The environment file is a process's last configuration layer: a key there would silently win over the
+            // compose file's.
+            var givenTwice = inTheFile.Intersect(inTheComposeFile, StringComparer.OrdinalIgnoreCase).Order().ToList();
+            if (givenTwice.Count > 0)
+            {
+                mismatches.Add($"{resourceName}: both its environment file and the compose file give {string.Join(", ", givenTwice)}");
             }
 
             var releaseOnly = released.Except(local, StringComparer.OrdinalIgnoreCase)
@@ -178,6 +199,16 @@ public sealed class ComposeSyncTests
         return configuration.EnvironmentVariables.ToDictionary();
     }
 
+    // The settings among a process's variables, as the configuration reads them ("Section__Key" is "Section:Key"). A
+    // process reads its settings by section only (a settings class per section), so a setting is a section's key; a flat
+    // variable is the runtime's own, no setting — the environment's name, the launch profile, the processor count,
+    // OpenTelemetry's switches, the connection properties of a reference (REDIS_HOST, DEFAULT_URI).
+    private static HashSet<string> Settings(IReadOnlyDictionary<string, string> variables) =>
+        variables.Keys
+            .Where(key => key.Contains("__", StringComparison.Ordinal))
+            .Select(key => key.Replace("__", ":", StringComparison.Ordinal))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
     // Every key an environment file sets, as the configuration reads it ("Section:Key", an array's item by its index).
     private static HashSet<string> EnvironmentFileKeys(string file) =>
         new ConfigurationBuilder().AddJsonFile(file).Build().AsEnumerable()
@@ -185,8 +216,8 @@ public sealed class ComposeSyncTests
             .Select(pair => pair.Key)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-    // The services of the compose file, as a YAML parser reads them.
-    private static YamlMappingNode ComposeServices()
+    // The compose file, as a YAML parser reads it (an alias is the very node of its anchor).
+    private static YamlMappingNode ComposeFile()
     {
         var yaml = new YamlStream();
         using (var reader = File.OpenText(DeployFile("compose.yaml")))
@@ -194,15 +225,46 @@ public sealed class ComposeSyncTests
             yaml.Load(reader);
         }
 
-        return (YamlMappingNode)((YamlMappingNode)yaml.Documents[0].RootNode)["services"];
+        return (YamlMappingNode)yaml.Documents[0].RootNode;
     }
+
+    // The services of the compose file.
+    private static YamlMappingNode ComposeServices() => (YamlMappingNode)ComposeFile()["services"];
+
+    // The compose file's mapping of what every .NET process shares.
+    private const string SharedDotnetEnvironment = "x-dotnet-environment";
 
     private static YamlMappingNode Service(YamlMappingNode services, string name) =>
         Child(services, name) as YamlMappingNode
         ?? throw new InvalidOperationException($"The release's compose file has no service {name}.");
 
+    // A key of a mapping as Compose reads it: the mapping's own, or else one merged into it ("<<: *anchor", YAML's merge
+    // key, which the compose file uses for what every .NET process shares) — the first merged mapping holding it wins.
+    // The merge is shallow: a mapping's own "environment" replaces a merged one whole.
     private static YamlNode? Child(YamlMappingNode node, string key) =>
-        node.Children.TryGetValue(new YamlScalarNode(key), out var child) ? child : null;
+        node.Children.TryGetValue(new YamlScalarNode(key), out var child)
+            ? child
+            : Merged(node).Select(merged => Child(merged, key)).FirstOrDefault(found => found is not null);
+
+    // The entries of a mapping as Compose reads them: the merged ones first, its own over them.
+    private static IEnumerable<(string Key, YamlNode Value)> Entries(YamlMappingNode node) =>
+        Merged(node).SelectMany(Entries).Concat(node.Children
+            .Where(entry => !entry.Key.Equals(MergeKey))
+            .Select(entry => (((YamlScalarNode)entry.Key).Value!, entry.Value)));
+
+    // The mappings merged into a mapping: one ("<<: *a") or several ("<<: [*a, *b]").
+    private static IEnumerable<YamlMappingNode> Merged(YamlMappingNode node) =>
+        node.Children.TryGetValue(MergeKey, out var merged)
+            ? merged switch
+            {
+                YamlMappingNode one => [one],
+                YamlSequenceNode many => many.Children.Select(item => item as YamlMappingNode
+                    ?? throw new NotSupportedException("A merge key of the compose file lists something other than a mapping.")),
+                _ => throw new NotSupportedException("A merge key of the compose file names neither a mapping nor a list of them."),
+            }
+            : [];
+
+    private static readonly YamlScalarNode MergeKey = new("<<");
 
     // A service's environment as its container gets it: its environment files (KEY=VALUE lines, each path relative to
     // the compose file's folder), then its own variables over them.
@@ -230,9 +292,9 @@ public sealed class ComposeSyncTests
             case null:
                 break;
             case YamlMappingNode variables:
-                foreach (var (key, value) in variables.Children)
+                foreach (var (key, value) in Entries(variables))
                 {
-                    environment[((YamlScalarNode)key).Value!] = ((YamlScalarNode)value).Value!;
+                    environment[key] = ((YamlScalarNode)value).Value!;
                 }
 
                 break;
