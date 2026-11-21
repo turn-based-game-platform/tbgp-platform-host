@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **The scenario catalog** (`SCENARIOS.md`): every step a player, an admin, the owner or the system takes on the platform — what the client calls and through which BFF, the operations that serve it, the events and pushes it raises, the tests that prove it, and whether it works today or which release brings it — and the journeys the E2E tests walk.
-- **The scenario matrix check** (`ScenarioMatrixTests`, with the E2E suite on the running stack): every operation of the four services' and both BFFs' OpenAPI documents serves a step and every step that is done names only operations that exist; the hub's pushes and the contracts package's events appear in the steps both ways; a journey names a real E2E test. The catalog is read with Markdig.
+- **The scenario matrix check** (`ScenarioMatrixTests`, on the running local stack): every operation of the four services' and both BFFs' OpenAPI documents serves a step and every step that is done names only operations that exist; the hub's pushes and the contracts package's events appear in the steps both ways; a journey names a real E2E test. The catalog is read with Markdig.
 - **The E2E suite uploads an avatar and reads it as an `<img>` does** (`AvatarScenarioTests`): one player uploads a
   picture through the user BFF, another player's page reads it at `/avatars/{id}` with the session cookie alone, no
   CSRF header, and gets a WebP image the browser keeps for good at its version; without a session, nothing.
@@ -41,6 +41,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The E2E suite is a black box:** it reaches a running platform over HTTP only and references no project — the
+  AppHost and the Notification Service left it — so it builds from this repository alone, on packages of nuget.org, and
+  its build no longer touches the files a running local stack holds. What holds the platform's parts to each other —
+  the scenario matrix and the release's checks against the AppHost — moved to a project of its own,
+  `tests/Platform.Consistency.Tests`, which references them; a run against the platform's compose release no longer
+  leaves the matrix out by a filter.
 - **Both BFFs get the platform's version from the AppHost**, `Platform__Version=local`: it left their `appsettings.json`
   for the release's `compose.yaml`, and the local stack is no release.
 
@@ -61,6 +67,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- **The E2E suite's managed mode** (`E2E_MODE=managed`, which started the AppHost through `Aspire.Hosting.Testing`): it
+  never ran — the suite always ran against a stack already running — and it tied the suite to the AppHost and so to
+  every service's code.
 - **`docker-compose.yml` and `docker/postgres/init.sql`** — an infrastructure-only alternative from before the AppHost,
   which nothing used: the AppHost brings up the whole stack, and the platform's release brings its own compose. Its
   comments still claimed the services take their addresses from `appsettings.Development.json`.
