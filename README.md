@@ -41,27 +41,34 @@ The Aspire dashboard opens automatically and shows every resource, its endpoint,
 
 ## E2E regression tests
 
-`tests/Platform.E2E.Tests` runs cross-service scenarios through the BFFs, as a player's or an admin's app would: a chat with a deleted message, a game from an invite played turn by turn, a ban and a deactivation, the owner making and unmaking an admin, who reaches what through each BFF, an admin's verdict and rollback, the systems overview, pushes through the hub and one trace across the broker, an avatar uploaded and shown as an `<img>` shows it. Players register through the Identity Service's pages; admins are made through the seeded dev owner over the API; no scenario touches a database. Two modes:
+`tests/Platform.E2E.Tests` runs cross-service scenarios through the BFFs, as a player's or an admin's app would: a chat with a deleted message, a game from an invite played turn by turn, a ban and a deactivation, the owner making and unmaking an admin, who reaches what through each BFF, an admin's verdict and rollback, the systems overview, pushes through the hub and one trace across the broker, an avatar uploaded and shown as an `<img>` shows it. Players register through the Identity Service's pages; admins are made through the seeded dev owner over the API; no scenario touches a database. `NothingOutwardTests` reads the log viewer's own outward settings — update checks, usage and error reports — from its API: all off.
 
-- **External (default):** targets an already-running stack (`dotnet run` on the AppHost). Base URLs come from `E2E_*` env vars, falling back to the fixed dev ports. A confirmation link comes from the request journal of the email provider's stub (`E2E_RESEND_STUB`, port 5400), as Resend would put it into the email. The platform's compose release (`tbgp-deploy`) is such a stack too, through its edge: `E2E_USER_BFF=http://localhost`, `E2E_ADMIN_BFF=http://admin.localhost`, `E2E_IDENTITY=http://auth.localhost`, the scenario matrix left out (its services, in Production, publish no API document).
-- **Managed:** `E2E_MODE=managed` makes the fixture start/stop the whole AppHost itself via `Aspire.Hosting.Testing`.
+The suite is a black box: it reaches a running platform over HTTP only, starts nothing and references no project, so it builds from this repository alone, on packages of nuget.org. Its addresses come from `E2E_*` env vars:
+
+- **The local stack** (`dotnet run` on the AppHost) — the default: the fixed dev ports. A confirmation link comes from the request journal of the email provider's stub (`E2E_RESEND_STUB`, port 5400), as Resend would put it into the email.
+- **The platform's compose release** (`tbgp-deploy`), through its edge: `E2E_USER_BFF=http://localhost`, `E2E_ADMIN_BFF=http://admin.localhost`, `E2E_IDENTITY=http://auth.localhost`.
 
 ```bash
-# external mode (stack already running): build first, then test without a build —
-# the running stack holds the services' files, which a build would try to replace
-dotnet build tests/Platform.E2E.Tests
-dotnet test tests/Platform.E2E.Tests --no-build
-
-# managed mode (fixture starts the stack)
-$env:E2E_MODE="managed"; dotnet test tests/Platform.E2E.Tests
+dotnet test tests/Platform.E2E.Tests     # the stack already running
 ```
 
 Tests are idempotent (unique emails per run) so they can be re-run against a persistent stack.
 
-## Scenario catalog
+## Consistency checks
 
-[`SCENARIOS.md`](SCENARIOS.md) lists what players, admins, the owner and the system do on the platform, step by step, with the endpoints, events and pushes behind each step and the tests that prove it; the journeys are the E2E tests above. `ScenarioMatrixTests` runs with the E2E suite and checks the catalog against the running platform both ways — every operation of the services' and the BFFs' OpenAPI documents is in a step, and a step names only operations, events and pushes that exist.
+`tests/Platform.Consistency.Tests` checks the platform's parts against each other instead of walking through it, and so references them: the AppHost, the Notification Service (its hub's pushes and, through it, the contracts package's events) and the E2E suite.
 
-## The release against this stack
+### Scenario catalog
 
-`ComposeSyncTests` needs no stack: it builds the AppHost's model without starting it and holds the platform's compose release (`../tbgp-deploy`, checked out beside this repository) to it — the infrastructure's images at the same tags and with the same environment (the credentials aside: files there, throwaway variables here), and each process with the very keys the AppHost gives it, from its environment file and its variables in the compose file together, both ways (the values aside; none given by both; only the edge's trust, `ForwardedHeaders`, is the release's alone), every process with the shared .NET environment (Production, the processor count) — YAML's merge keys read as Compose reads them. `NothingOutwardTests` runs on either stack: the log viewer's own outward settings — update checks, usage and error reports — are all off.
+[`SCENARIOS.md`](SCENARIOS.md) lists what players, admins, the owner and the system do on the platform, step by step, with the endpoints, events and pushes behind each step and the tests that prove it; the journeys are the E2E tests above. `ScenarioMatrixTests` checks the catalog against the running local stack both ways — every operation of the services' and the BFFs' OpenAPI documents is in a step, and a step names only operations, events and pushes that exist; a journey names a test of the E2E suite. It needs the local stack: in Production the processes publish no API document.
+
+### The release against this stack
+
+`ComposeSyncTests` needs no stack: it builds the AppHost's model without starting it and holds the platform's compose release (`../tbgp-deploy`, checked out beside this repository) to it — the infrastructure's images at the same tags and with the same environment (the credentials aside: files there, throwaway variables here), and each process with the very keys the AppHost gives it, from its environment file and its variables in the compose file together, both ways (the values aside; none given by both; only the edge's trust, `ForwardedHeaders`, is the release's alone), every process with the shared .NET environment (Production, the processor count) — YAML's merge keys read as Compose reads them.
+
+```bash
+dotnet test tests/Platform.Consistency.Tests --filter "FullyQualifiedName~ComposeSyncTests"   # no stack
+# the scenario matrix: build before the local stack starts — it builds the services, whose files the running stack holds
+dotnet build tests/Platform.Consistency.Tests
+dotnet test tests/Platform.Consistency.Tests --no-build
+```
