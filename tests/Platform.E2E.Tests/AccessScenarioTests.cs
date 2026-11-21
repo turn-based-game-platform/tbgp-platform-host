@@ -17,7 +17,7 @@ public sealed class AccessScenarioTests : ScenarioBase
             ? (UserBff.BaseUrl, "/api/players/me")
             : (AdminBff.BaseUrl, "/api/admin/players");
 
-        using var client = new HttpClient { BaseAddress = new Uri(baseUrl + "/") };
+        using var client = new HttpClient(TestHttp.Handler()) { BaseAddress = new Uri(baseUrl + "/") };
         client.DefaultRequestHeaders.Add("X-CSRF", "1");
 
         (await client.GetAsync(path)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);

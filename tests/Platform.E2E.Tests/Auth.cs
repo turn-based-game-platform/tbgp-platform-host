@@ -3,7 +3,7 @@ using System.Net;
 namespace TurnBasedGame.Platform.E2E.Tests;
 
 /// <summary>A signed-in client of a BFF: it holds the session cookie and sends the header every <c>/api</c> request needs.</summary>
-public sealed class BffClient(HttpClientHandler handler) : HttpClient(handler)
+public sealed class BffClient(SocketsHttpHandler handler) : HttpClient(handler)
 {
     public CookieContainer Cookies => handler.CookieContainer;
 }
@@ -43,7 +43,7 @@ public static class Auth
         }
 
         // The link points at the Identity Service's own confirmation page; it confirms and leads on to sign-in.
-        var confirmationUrl = await DevEmails.ReadConfirmationLinkAsync(email);
+        var confirmationUrl = await EmailProviderStub.ReadConfirmationLinkAsync(email);
         var confirm = await identity.GetAsync(confirmationUrl);
         if (confirm.StatusCode != HttpStatusCode.Redirect
             || !confirm.Headers.Location!.OriginalString.StartsWith("/login", StringComparison.Ordinal))
@@ -64,8 +64,7 @@ public static class Auth
     public static async Task<BffClient> LoginThroughBffAsync(ApiClient bff, string email, string password)
     {
         // A cookie-aware client that does NOT auto-follow redirects (we drive the flow).
-        var handler = new HttpClientHandler { AllowAutoRedirect = false, UseCookies = true };
-        var client = new BffClient(handler) { BaseAddress = new Uri(bff.BaseUrl + "/") };
+        var client = new BffClient(TestHttp.Handler()) { BaseAddress = new Uri(bff.BaseUrl + "/") };
         client.DefaultRequestHeaders.Add("X-CSRF", "1");
 
         // 1. BFF /login → 302 to Identity /connect/authorize.

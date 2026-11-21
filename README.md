@@ -1,16 +1,17 @@
 # tbgp-platform-host
 
-Local development orchestrator for the Turn-Based Game Platform. Uses **.NET Aspire** to bring up the full stack — infrastructure containers (PostgreSQL, Redis, RabbitMQ, MinIO, Seq) plus all backend services and BFFs — with a single command.
+Local development orchestrator for the Turn-Based Game Platform. Uses **.NET Aspire** to bring up the full stack — infrastructure containers (PostgreSQL, Redis, RabbitMQ, Garage — the object storage, Seq) and the email provider's stub (WireMock.Net — nothing is ever sent) plus all backend services and BFFs — with a single command.
 
 ## What it runs
 
 | Resource | Image / Project | Port(s) |
 |---|---|---|
-| PostgreSQL 16 | `postgres:16-alpine` | 5432 |
-| Redis 7 | `redis:7-alpine` | 6379 |
-| RabbitMQ (management) | `rabbitmq:3-management` | 5672 (AMQP), 15672 (UI) |
-| MinIO | `minio/minio` | 9000 (API), 9001 (console) |
-| Seq | `datalust/seq` | 5341 (ingest), 5342 (UI) |
+| PostgreSQL 18.3 | `postgres:18.3` (cluster: UTF-8, the built-in `C.UTF-8` collation) | 5432 |
+| Redis 8.6 | `redis:8.6` | 6379 |
+| RabbitMQ 4.3 (management) | `rabbitmq:4.3-management` | 5672 (AMQP), 15672 (UI) |
+| Garage (object storage, S3 API) | `dxflrs/garage:v2.5.0` (one node, set up at start from `garage.toml`) | 9000 (S3) |
+| Seq | `datalust/seq:2026.1.17526` | 5341 (ingest), 5342 (UI) |
+| The email provider's stub (WireMock.Net) | `sheyenrath/wiremock.net-alpine:2.30.0` | 5400 (API and its journal, `/__admin`) |
 | Identity Service | `IdentityService.Api` | 5100 |
 | Chat Service | `ChatService.Api` | 5101 |
 | Game Service | `GameService.Api` | 5102 |
@@ -31,35 +32,43 @@ dotnet run --project src/TurnBasedGame.AppHost
 
 The Aspire dashboard opens automatically and shows every resource, its endpoint, logs, and traces.
 
-## Alternative: docker-compose (infrastructure only)
-
-To bring up just the infrastructure containers (and run services manually via `dotnet run`):
-
-```bash
-docker compose up -d
-```
-
-This creates the per-service PostgreSQL databases/users via `docker/postgres/init.sql`.
-
 ## Notes
 
 - The AppHost references the sibling service repositories via relative `ProjectReference` paths (`../tbgp-*`). They must be checked out alongside this repo.
-- Credentials are dev-only (`dev` / `guest` / `minioadmin`) and pinned to match the services' committed `appsettings.json`.
+- Credentials are dev-only (PostgreSQL `dev`, RabbitMQ `guest`, Garage's local access key) and pinned.
+- The environment a deployment's environment file gives a service, the AppHost gives as environment variables under the same keys: chat, game and notification get their database and Redis as connection strings, and the broker (`RabbitMQ__Host`), the identity provider (`Auth__Authority`) and Seq (`Serilog__WriteTo__Seq__*`) from the stack's own resources. Both BFFs get Redis as a connection string, and the services behind them (`Bff__IdentityUrl`, `Bff__ChatUrl`, `Bff__GameUrl`, `Bff__NotificationUrl`; the admin BFF's `Bff__UserBffUrl`), the identity provider (`Bff__Authority`), their own public address of the sign-in's return (`Bff__RedirectUri`, from their own endpoint — local and plain http, so their cookies are not `Secure`), the local client secret (`Bff__ClientSecret`) and Seq. The Identity Service gets its database and Redis as connection strings, the broker, the object storage (`ObjectStorage__*`: Garage's address, its region and the local key; the service creates its bucket itself), the email provider (`Resend__*`: the address of its stub — a WireMock.Net container on port 5400 answering by the mappings the Identity Service keeps for its own tests, mounted from `../tbgp-identity-service/stubs/resend/mappings` — and the one key the stub accepts), a neutral brand for its pages (`Branding__Name`), Seq, the local owner, the player app's address (`Auth__DefaultReturnUrl`) and its own public address (`Auth__PublicAddress` — the issuer of its tokens and the base of the confirmation link), the BFFs' clients (`Clients__UserBff__*`, `Clients__AdminBff__*`: the return address and the secret each BFF gets too), the keys of its tokens (`Auth__Keys__Signing`, `Auth__Keys__Encryption`) and the certificate its Data Protection keys are encrypted under in its database (`DataProtection__Certificate`, `DataProtection__CertificateKey`) — the local stack's throwaway RSA keys and self-signed certificate, committed in `src/TurnBasedGame.AppHost/LocalKeys/` like the other local credentials: the same at every start, so the codes, refresh tokens, sign-in cookies and emailed links it issued stay readable.
 - Frontends (`tbgp-user-frontend`, `tbgp-admin-frontend`) are not yet wired in — they are added once the Vite projects exist.
 
 ## E2E regression tests
 
-`tests/Platform.E2E.Tests` runs full cross-service scenarios through the BFFs (chat, invite→accept→session, quick game, ban, login). Two modes:
+`tests/Platform.E2E.Tests` runs cross-service scenarios through the BFFs, as a player's or an admin's app would: a chat with a deleted message, a game from an invite played turn by turn, a ban and a deactivation, the owner making and unmaking an admin, who reaches what through each BFF, an admin's verdict and rollback, the systems overview, pushes through the hub and one trace across the broker, an avatar uploaded and shown as an `<img>` shows it. Players register through the Identity Service's pages; admins are made through the seeded dev owner over the API; no scenario touches a database. `NothingOutwardTests` reads the log viewer's own outward settings — update checks, usage and error reports — from its API: all off.
 
-- **External (default):** targets an already-running stack (`dotnet run` on the AppHost). Base URLs come from `E2E_*` env vars, falling back to the fixed dev ports.
-- **Managed:** `E2E_MODE=managed` makes the fixture start/stop the whole AppHost itself via `Aspire.Hosting.Testing`.
+The suite is a black box: it reaches a running platform over HTTP only, starts nothing and references no project, so it builds from this repository alone, on packages of nuget.org. Its addresses come from `E2E_*` env vars:
+
+- **The local stack** (`dotnet run` on the AppHost) — the default: the fixed dev ports. A confirmation link comes from the request journal of the email provider's stub (`E2E_RESEND_STUB`, port 5400), as Resend would put it into the email.
+- **The platform's compose release** (`tbgp-deploy`), through its edge: `E2E_USER_BFF=http://localhost`, `E2E_ADMIN_BFF=http://admin.localhost`, `E2E_IDENTITY=http://auth.localhost`.
 
 ```bash
-# external mode (stack already running)
-dotnet test tests/Platform.E2E.Tests
-
-# managed mode (fixture starts the stack)
-$env:E2E_MODE="managed"; dotnet test tests/Platform.E2E.Tests
+dotnet test tests/Platform.E2E.Tests     # the stack already running
 ```
 
 Tests are idempotent (unique emails per run) so they can be re-run against a persistent stack.
+
+## Consistency checks
+
+`tests/Platform.Consistency.Tests` checks the platform's parts against each other instead of walking through it, and so references them: the AppHost, the Notification Service (its hub's pushes and, through it, the contracts package's events) and the E2E suite.
+
+### Scenario catalog
+
+[`SCENARIOS.md`](SCENARIOS.md) lists what players, admins, the owner and the system do on the platform, step by step, with the endpoints, events and pushes behind each step and the tests that prove it; the journeys are the E2E tests above. `ScenarioMatrixTests` checks the catalog against the running local stack both ways — every operation of the services' and the BFFs' OpenAPI documents is in a step, and a step names only operations, events and pushes that exist; a journey names a test of the E2E suite. It needs the local stack: in Production the processes publish no API document.
+
+### The release against this stack
+
+`ComposeSyncTests` needs no stack: it builds the AppHost's model without starting it and holds the platform's compose release (`../tbgp-deploy`, checked out beside this repository) to it — the infrastructure's images at the same tags and with the same environment (the credentials aside: files there, throwaway variables here), and each process with the very keys the AppHost gives it, from its environment file and its variables in the compose file together, both ways (the values aside; none given by both; only the edge's trust, `ForwardedHeaders`, is the release's alone), every process with the shared .NET environment (Production, the processor count) — YAML's merge keys read as Compose reads them.
+
+```bash
+dotnet test tests/Platform.Consistency.Tests --filter "FullyQualifiedName~ComposeSyncTests"   # no stack
+# the scenario matrix: build before the local stack starts — it builds the services, whose files the running stack holds
+dotnet build tests/Platform.Consistency.Tests
+dotnet test tests/Platform.Consistency.Tests --no-build
+```

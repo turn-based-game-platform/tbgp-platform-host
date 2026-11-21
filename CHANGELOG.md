@@ -7,6 +7,89 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **The scenario catalog** (`SCENARIOS.md`): every step a player, an admin, the owner or the system takes on the platform — what the client calls and through which BFF, the operations that serve it, the events and pushes it raises, the tests that prove it, and whether it works today or which release brings it — and the journeys the E2E tests walk.
+- **The scenario matrix check** (`ScenarioMatrixTests`, on the running local stack): every operation of the four services' and both BFFs' OpenAPI documents serves a step and every step that is done names only operations that exist; the hub's pushes and the contracts package's events appear in the steps both ways; a journey names a real E2E test. The catalog is read with Markdig.
+- **The E2E suite uploads an avatar and reads it as an `<img>` does** (`AvatarScenarioTests`): one player uploads a
+  picture through the user BFF, another player's page reads it at `/avatars/{id}` with the session cookie alone, no
+  CSRF header, and gets a WebP image the browser keeps for good at its version; without a session, nothing.
+- **The release is checked against the local stack** (`ComposeSyncTests`, no stack needed): the compose file of
+  `tbgp-deploy`, checked out beside this repository and read with a YAML parser, runs PostgreSQL, Redis, RabbitMQ,
+  Garage and Seq at the very tags the AppHost runs and with its environment, key and value — the cluster's arguments
+  among them — the credentials aside (files there, throwaway variables here); each process gets there, from its
+  environment file and its variables in the compose file together, the very keys the AppHost gives it, both ways, the
+  values aside, none given by both and none outside a section in the file; the edge's trust (`ForwardedHeaders`) is the
+  release's alone; every process gets the shared .NET environment (Production, the processor count), which a merge
+  would drop from a service with variables of its own. YAML's merge keys are read as Compose reads them (shallow). A
+  key, a variable or a tag moves in both places together.
+  The AppHost's environment is read as it would be published (`ExecutionConfigurationBuilder`, not Aspire's obsolete
+  `GetEnvironmentVariableValuesAsync`), and a failure while reading it stops the check instead of comparing a part.
+- **The log viewer calls nowhere by itself** (`NothingOutwardTests`, on a running stack): Seq's update checks and its
+  reports of its usage and its own errors, settings of its own data, are read from its API and are all off — the
+  default of its image, so a version that turns one on is seen, in the local stack and the release alike.
+- **The E2E suite runs against the platform's compose release too**, through its edge: with `E2E_USER_BFF`,
+  `E2E_ADMIN_BFF`, `E2E_IDENTITY` set to `http://localhost`, `http://admin.localhost`, `http://auth.localhost` (the
+  scenario matrix left out — the services in Production publish no API document). Every HTTP client of the suite takes
+  a name under `.localhost` as this machine's loopback, as a browser does; the system resolver of Windows knows no such
+  name.
+- **The systems overview's scenario checks the platform's version** (`TheSystemsOverview_CoversEveryComponent`): the
+  version the admin app shows is the one the player app shows, and not empty — the release gives both BFFs one.
+- **The systems overview's scenario checks every component's revision:** each names what it was built from — its
+  commit, or `local` for an image the platform's compose builds from a working tree — so a build that lost its commit
+  is seen.
+
+### Changed
+
+- **The E2E suite is a black box:** it reaches a running platform over HTTP only and references no project — the
+  AppHost and the Notification Service left it — so it builds from this repository alone, on packages of nuget.org, and
+  its build no longer touches the files a running local stack holds. What holds the platform's parts to each other —
+  the scenario matrix and the release's checks against the AppHost — moved to a project of its own,
+  `tests/Platform.Consistency.Tests`, which references them; a run against the platform's compose release no longer
+  leaves the matrix out by a filter.
+- **Both BFFs get the platform's version from the AppHost**, `Platform__Version=local`: it left their `appsettings.json`
+  for the release's `compose.yaml`, and the local stack is no release.
+
+- **The Identity Service's emails go to the email provider's stub** (`resend-stub`, port 5400): a WireMock.Net container
+  through WireMock.Net's own Aspire integration, its image pinned (2.30.0), answering by the mappings the Identity
+  Service keeps for its own tests; the service gets its address and the one key it accepts (`Resend__*`). The E2E suite
+  reads a confirmation link from the stub's request journal (`E2E_RESEND_STUB`), as Resend would put it into the email.
+  The folder the Identity Service wrote its emails to (`DevEmail__OutputPath`, an absolute path of one machine) is gone.
+- **The Identity Service's pages carry a neutral brand** (`Branding__Name`), which the service now requires.
+- **Chat, game and notification get their environment from the AppHost**, under the keys a deployment's environment file uses: the broker's connection string, credentials included (`RabbitMQ__Host`), the Identity Service's address (`Auth__Authority`) and Seq (`Serilog__WriteTo__Seq__Name`, `Serilog__WriteTo__Seq__Args__serverUrl`), each taken from the stack's own resource. Their committed `appsettings.json` no longer holds these local addresses.
+- **The Identity Service gets its environment from the AppHost** too: the broker, Seq, the player app's address (`Auth__DefaultReturnUrl`), its own public address (`Auth__PublicAddress`: the issuer of its tokens and the base of the confirmation link), the BFFs' clients (`Clients__*`: the return address and the secret each BFF gets too), the keys of its tokens (`Auth__Keys__Signing`, `Auth__Keys__Encryption`) and the certificate its Data Protection keys are encrypted under in its database (`DataProtection__Certificate`, `DataProtection__CertificateKey`) — the local stack's throwaway RSA keys and self-signed certificate, committed in `LocalKeys/` — beside the database, Redis, the object storage and the local owner it already got. Its committed `appsettings.json` no longer holds these local addresses.
+- **Both BFFs get their environment from the AppHost** the same way: Redis as a connection string, the services behind them, the identity provider, the local client secret, Seq, and their own public address of the sign-in's return (`Bff__RedirectUri`), built from their own endpoint — local and plain http, so the sign-in runs over http and their cookies are not `Secure`.
+- **The user BFF no longer gets the object storage's address** (`Bff__MediaUrl`): an avatar is read through the
+  Identity Service, and nothing reaches the storage through a BFF.
+- **A failing check names every problem it found:** the scenario matrix and the release's checks listed only the first
+  (FluentAssertions' `BeEmpty` on a collection names its first item), which hid the rest. The matrix reads the API
+  documents, and the trace scenario Seq, through the suite's own HTTP handler, as every other client of the suite does.
+
+### Removed
+
+- **The E2E suite's managed mode** (`E2E_MODE=managed`, which started the AppHost through `Aspire.Hosting.Testing`): it
+  never ran — the suite always ran against a stack already running — and it tied the suite to the AppHost and so to
+  every service's code.
+- **`docker-compose.yml` and `docker/postgres/init.sql`** — an infrastructure-only alternative from before the AppHost,
+  which nothing used: the AppHost brings up the whole stack, and the platform's release brings its own compose. Its
+  comments still claimed the services take their addresses from `appsettings.Development.json`.
+
+### Fixed
+
+- **The object storage is Garage instead of MinIO**, which is no longer maintained: one node set up at start from
+  `garage.toml` with the local stack's throwaway key; the Identity Service gets its address, region and key
+  (`ObjectStorage__*`) and creates its bucket itself — MinIO's `MINIO_DEFAULT_BUCKETS` was never read by its image, so
+  no avatar could be uploaded. Garage sends nothing outward by itself, and neither does any other piece of the stack
+  (Seq's update checks and usage reports are off by default). **Reset the Identity Service's local database once**
+  (`InitialCreate` was regenerated).
+
+### Dependencies
+
+- Moved .NET Aspire to **13.6.5** — the AppHost SDK and every `Aspire.Hosting.*` package (GHSA-f7vh-h5g3-7jrh, CVE-2026-120006: on macOS the dashboard's sign-in cookie could reach a container a resource link leads to). The pin of the transitive `MessagePack` is gone: Aspire 13.6.5 itself requires 2.5.307, past the fix of GHSA-qhrr-8q5h-9q3h.
+- Moved `Microsoft.AspNetCore.SignalR.Client` to the security servicing release **10.0.15** (from 10.0.13).
+- Tests: added `YamlDotNet` **18.1.0** (the release's compose file read as YAML) — the version `Aspire.Hosting` itself
+  runs on, so nothing new enters the build.
+
 ## [0.2.0] - 2026-11-09
 
 ### Changed
