@@ -4,8 +4,7 @@ What a player, an admin, the owner and the system do on the platform, one step a
 Two tables: **actions** — one step each, taken from a ready state (its precondition), not from the sign-in — and
 **journeys** — chains of actions from registration to an outcome, each one E2E test.
 
-The catalog is checked against the running platform by `ScenarioMatrixTests` (`tests/Platform.E2E.Tests`), together
-with the E2E suite:
+The catalog is checked against the running local stack by `ScenarioMatrixTests` (`tests/Platform.Consistency.Tests`):
 
 - every operation in a process's OpenAPI document (`/openapi/v1.json` of the four services and both BFFs) serves some
   step, and a step marked `done` names only operations that exist — an operation no step uses is a forgotten scenario
