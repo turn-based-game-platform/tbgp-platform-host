@@ -52,13 +52,17 @@ public sealed class AdminJourneyScenarioTests : ScenarioBase
     {
         TestLog.Scenario("admin-journey: systems overview");
 
-        TestLog.Step(1, 2, "the admin reads the overview: every component ready, with its version");
+        TestLog.Step(1, 2, "the admin reads the overview: every component ready, with its version and its revision");
         var email = await RegisterAdminAsync("admin");
         using var admin = await LoginAdminAsync(email);
         var overview = await ReadOkAsync<SystemsOverview>(await admin.GetAsync("/api/admin/systems"));
         overview.Components.Should().HaveCount(6);
         overview.Components.Should().OnlyContain(component => component.Health == "Ready" && component.Version != null);
         overview.Degraded.Should().BeFalse();
+        overview.Components
+            .Where(component => string.IsNullOrWhiteSpace(Revision(component)))
+            .Select(component => component.Name)
+            .ShouldBeNone("every build names what it was built from: the commit, or local for a working tree");
 
         TestLog.Step(2, 2, "the player's app shows the same platform version: the release gives both BFFs one");
         using var player = await LoginAsync(email);
@@ -66,6 +70,9 @@ public sealed class AdminJourneyScenarioTests : ScenarioBase
         overview.PlatformVersion.Should().NotBeNullOrWhiteSpace();
         release.PlatformVersion.Should().Be(overview.PlatformVersion);
     }
+
+    private static string? Revision(Component component) =>
+        component.Version is { } version && version.TryGetProperty("commit", out var commit) ? commit.GetString() : null;
 
     private sealed record SessionHistory(Page<JsonElement> Turns);
 
