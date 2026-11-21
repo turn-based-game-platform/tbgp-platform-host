@@ -35,6 +35,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   name.
 - **The systems overview's scenario checks the platform's version** (`TheSystemsOverview_CoversEveryComponent`): the
   version the admin app shows is the one the player app shows, and not empty — the release gives both BFFs one.
+- **The systems overview's scenario checks every component's revision:** each names what it was built from — its
+  commit, or `local` for an image the platform's compose builds from a working tree — so a build that lost its commit
+  is seen.
 
 ### Changed
 
