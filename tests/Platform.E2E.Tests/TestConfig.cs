@@ -1,17 +1,12 @@
 namespace TurnBasedGame.Platform.E2E.Tests;
 
 /// <summary>
-/// Test run configuration. Two modes:
-///   - External (default): tests target an already-running stack (dotnet run on the
-///     AppHost). Base URLs come from env vars, falling back to the fixed dev ports.
-///   - Managed: Aspire.Hosting.Testing starts/stops the whole AppHost in OneTimeSetUp.
+/// The addresses of the running stack the suite targets, from the <c>E2E_*</c> variables — by default the local stack's
+/// fixed ports; the platform's compose release, on this machine or in its pipeline, gives its edge's. The suite starts
+/// nothing itself: it reaches the platform over HTTP only, as an app would.
 /// </summary>
 public static class TestConfig
 {
-    /// <summary>When true, the test fixture starts the AppHost itself (managed mode).</summary>
-    public static bool Managed => string.Equals(
-        Environment.GetEnvironmentVariable("E2E_MODE"), "managed", StringComparison.OrdinalIgnoreCase);
-
     public static string UserBffBaseUrl => Env("E2E_USER_BFF", "http://localhost:5200");
     public static string AdminBffBaseUrl => Env("E2E_ADMIN_BFF", "http://localhost:5300");
     public static string IdentityBaseUrl => Env("E2E_IDENTITY", "http://localhost:5100");
