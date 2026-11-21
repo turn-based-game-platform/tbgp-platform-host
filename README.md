@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/mark-dark.svg">
+    <img alt="" src=".github/assets/mark-light.svg" width="96" height="96">
+  </picture>
+</p>
+
 # tbgp-platform-host
 
 Local development orchestrator for the Turn-Based Game Platform. Uses **.NET Aspire** to bring up the full stack — infrastructure containers (PostgreSQL, Redis, RabbitMQ, Garage — the object storage, Seq) and the email provider's stub (WireMock.Net — nothing is ever sent) plus all backend services and BFFs — with a single command.
