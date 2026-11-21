@@ -13,9 +13,10 @@ Brings up the full platform locally with one command: infrastructure containers 
 
 ## Structure
 ```
-src/TurnBasedGame.AppHost/   # AppHost project (Program.cs = service graph)
-tests/Platform.E2E.Tests/    # E2E regression suite (through the BFFs) + the scenario matrix check
-SCENARIOS.md                 # the scenario catalog: actions and journeys, checked against the running platform
+src/TurnBasedGame.AppHost/          # AppHost project (Program.cs = service graph)
+tests/Platform.E2E.Tests/           # E2E regression suite through the BFFs — a black box, no project references
+tests/Platform.Consistency.Tests/   # the scenario matrix and the release's checks against the AppHost
+SCENARIOS.md                        # the scenario catalog: actions and journeys, checked against the running platform
 ```
 
 ## Conventions
@@ -36,12 +37,15 @@ SCENARIOS.md                 # the scenario catalog: actions and journeys, check
 ## E2E tests
 - `tests/Platform.E2E.Tests` runs cross-service scenarios through the BFFs (chat and soft-delete, a game from an invite, ban and deactivation, the owner and admins, access, an admin's game actions and the systems overview — every component naming the revision it was built from, the platform's version the one the player app shows —, pushes and one trace across the broker, an avatar uploaded and read as an `<img>` reads it — the session cookie alone, no CSRF header). Admins are made through the seeded dev owner over the API; no scenario touches a database. Beside them, `NothingOutwardTests` reads the log viewer's own outward settings (update checks, usage and error reports) from Seq's API: all off, in the local stack and the release alike (in the release Seq has no route out besides — the internal network alone).
 - A check that collects what it finds asserts with `ShouldBeNone()` (`ProblemAssertions`), which names every problem: FluentAssertions' `BeEmpty` on a collection names only its first item.
-- **External mode (default):** targets a running stack; base URLs from `E2E_*` env vars (fallback: fixed dev ports; the email provider's stub — `E2E_RESEND_STUB`, 5400). The platform's compose release is such a stack too: `E2E_USER_BFF=http://localhost`, `E2E_ADMIN_BFF=http://admin.localhost`, `E2E_IDENTITY=http://auth.localhost`, the matrix left out (`--filter "FullyQualifiedName!~ScenarioMatrixTests"`: no API documents in Production). Every HTTP client comes from `TestHttp.Handler()`, which takes a name under `.localhost` as the loopback (Windows does not resolve such names) and uses no proxy. **Managed mode:** `E2E_MODE=managed` starts/stops the AppHost via `Aspire.Hosting.Testing`.
-- Tests are idempotent (unique emails per run). Do NOT run them in CI by default — they need a full stack + Docker.
+- **A black box:** the suite reaches a running stack over HTTP only and starts nothing; the project references no project, only packages of nuget.org, so it builds from this repository alone — a pipeline needs neither the services' code nor their package feeds. Keep it so: a helper that needs a service's or the AppHost's code belongs to the consistency checks. Base URLs from `E2E_*` env vars (fallback: the local stack's fixed dev ports; the email provider's stub — `E2E_RESEND_STUB`, 5400). The platform's compose release through its edge: `E2E_USER_BFF=http://localhost`, `E2E_ADMIN_BFF=http://admin.localhost`, `E2E_IDENTITY=http://auth.localhost`. Every HTTP client comes from `TestHttp.Handler()`, which takes a name under `.localhost` as the loopback (Windows does not resolve such names) and uses no proxy.
+- Tests are idempotent (unique emails per run). They need a running stack + Docker.
+
+## Consistency checks
+- `tests/Platform.Consistency.Tests` holds what checks the parts against each other and so references them: the AppHost (`ComposeSyncTests`), the notification service (the matrix's pushes and, through it, the contracts package's events) and the E2E suite (a journey names one of its tests; its addresses, HTTP handler and `ShouldBeNone` are shared). `ComposeSyncTests` needs no stack; the matrix needs the local stack (API documents only in Development). Its build builds the services: build it before the local stack starts, then `dotnet test --no-build`.
 
 ## Scenario catalog
 - `SCENARIOS.md` lists every step a player, an admin, the owner or the system takes (actions) and the chains the E2E tests walk (journeys); its format is described in the file. **An endpoint, a push or an event that changes changes the catalog in the same commit, and the other way round.**
-- `ScenarioMatrixTests` (with the E2E suite, on the running stack) reads it with Markdig and checks it both ways: every operation of the six processes' `/openapi/v1.json` serves a step, a `done` step names only operations that exist; the pushes match `INotificationsClient` and the events the contracts package (the test project references the notification service for both); a journey names a real E2E test and real steps. What a BFF forwards is not checked by it — the journeys prove the forwarding.
+- `ScenarioMatrixTests` (in the consistency checks, on the running local stack) reads it with Markdig and checks it both ways: every operation of the six processes' `/openapi/v1.json` serves a step, a `done` step names only operations that exist; the pushes match `INotificationsClient` and the events the contracts package (the project references the notification service for both); a journey names a real test of the E2E suite and real steps. What a BFF forwards is not checked by it — the journeys prove the forwarding.
 
 ## Forbidden
 - Do NOT switch RabbitMQ → Kafka, or upgrade MassTransit to v9 (license — see HANDOFF).
