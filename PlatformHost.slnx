@@ -3,6 +3,7 @@
     <Project Path="src/TurnBasedGame.AppHost/TurnBasedGame.AppHost.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Platform.Consistency.Tests/Platform.Consistency.Tests.csproj" />
     <Project Path="tests/Platform.E2E.Tests/Platform.E2E.Tests.csproj" />
   </Folder>
 </Solution>

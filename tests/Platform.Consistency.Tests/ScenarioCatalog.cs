@@ -5,7 +5,7 @@ using Markdig.Extensions.Tables;
 using Markdig.Syntax;
 using Markdig.Syntax.Inlines;
 
-namespace TurnBasedGame.Platform.E2E.Tests;
+namespace TurnBasedGame.Platform.Consistency.Tests;
 
 /// <summary>An endpoint a step is served by: <c>service METHOD /path</c>.</summary>
 public sealed record Endpoint(string Service, string Method, string Path)

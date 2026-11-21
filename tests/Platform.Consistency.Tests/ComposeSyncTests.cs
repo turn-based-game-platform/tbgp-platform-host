@@ -5,9 +5,10 @@ using FluentAssertions;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using NUnit.Framework;
+using TurnBasedGame.Platform.E2E.Tests;
 using YamlDotNet.RepresentationModel;
 
-namespace TurnBasedGame.Platform.E2E.Tests;
+namespace TurnBasedGame.Platform.Consistency.Tests;
 
 /// <summary>
 /// The platform's release — tbgp-deploy, checked out beside this repository — runs what the local stack runs: each

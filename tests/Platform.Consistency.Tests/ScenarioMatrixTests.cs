@@ -6,8 +6,9 @@ using NUnit.Framework.Interfaces;
 using Platform.Shared.Contracts;
 using TurnBasedGame.Contracts.ChatService;
 using TurnBasedGame.NotificationService.Api.Hubs;
+using TurnBasedGame.Platform.E2E.Tests;
 
-namespace TurnBasedGame.Platform.E2E.Tests;
+namespace TurnBasedGame.Platform.Consistency.Tests;
 
 /// <summary>
 /// The scenario catalog against the running platform, both ways: every operation of a process's OpenAPI document is
@@ -112,8 +113,9 @@ public sealed class ScenarioMatrixTests
     public void Journeys_ShouldNameRealTestsAndSteps()
     {
         var ids = Catalog.Actions.Select(a => a.Id).ToHashSet();
-        // A test is any method NUnit builds tests from: [Test] and the parameterized ones ([TestCase], [TestCaseSource]).
-        var tests = typeof(ScenarioMatrixTests).Assembly.GetTypes()
+        // A test of the E2E suite is any method NUnit builds tests from: [Test] and the parameterized ones ([TestCase],
+        // [TestCaseSource]).
+        var tests = typeof(ScenarioBase).Assembly.GetTypes()
             .SelectMany(t => t.GetMethods()
                 .Where(m => m.GetCustomAttributes().Any(a => a is ISimpleTestBuilder or ITestBuilder))
                 .Select(m => $"{t.Name}.{m.Name}"))

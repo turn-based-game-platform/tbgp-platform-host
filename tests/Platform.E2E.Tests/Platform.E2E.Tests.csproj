@@ -17,18 +17,10 @@
     <PackageReference Include="Serilog" />
     <PackageReference Include="Serilog.Sinks.Console" />
     <PackageReference Include="Aspire.Hosting.Testing" />
-    <PackageReference Include="Markdig" />
-    <PackageReference Include="YamlDotNet" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\TurnBasedGame.AppHost\TurnBasedGame.AppHost.csproj" />
-    <!-- The scenario matrix reads the hub's push interface and, through it, the integration events of the contracts package. -->
-    <ProjectReference Include="..\..\..\tbgp-notification-service\src\NotificationService.Api\NotificationService.Api.csproj" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <None Include="..\..\SCENARIOS.md" Link="SCENARIOS.md" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>
