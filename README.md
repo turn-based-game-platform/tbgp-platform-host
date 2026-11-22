@@ -61,6 +61,9 @@ dotnet test tests/Platform.E2E.Tests     # the stack already running
 
 Tests are idempotent (unique emails per run) so they can be re-run against a persistent stack.
 
+The platform's release (`tbgp-deploy`) runs this suite in its release check, on every pull request there, against the
+released images — at the commit of this repository the release pins, so a new test reaches the check by a commit there.
+
 ## Consistency checks
 
 `tests/Platform.Consistency.Tests` checks the platform's parts against each other instead of walking through it, and so references them: the AppHost, the Notification Service (its hub's pushes and, through it, the contracts package's events) and the E2E suite.
