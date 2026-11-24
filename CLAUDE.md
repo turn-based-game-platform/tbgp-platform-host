@@ -1,7 +1,7 @@
 # tbgp-platform-host — AI Agent Instructions
 
 ## Project Type
-**.NET Aspire AppHost** — local development orchestrator for the Turn-Based Game Platform. Not a deployable service; Aspire is local-only (blueprint §17.1).
+**.NET Aspire AppHost** — local development orchestrator for the Turn-Based Game Platform. Not a deployable service; Aspire is local-only — the platform's release is `tbgp-deploy`.
 
 ## Purpose
 Brings up the full platform locally with one command: infrastructure containers (PostgreSQL, Redis, RabbitMQ, Garage — the object storage, Seq), the email provider's stub (WireMock.Net) + all backend services + both BFFs.
@@ -50,7 +50,7 @@ SCENARIOS.md                        # the scenario catalog: actions and journeys
 - `ScenarioMatrixTests` (in the consistency checks, on the running local stack) reads it with Markdig and checks it both ways: every operation of the six processes' `/openapi/v1.json` serves a step, a `done` step names only operations that exist; the pushes match `INotificationsClient` and the events the contracts package (the project references the notification service for both); a journey names a real test of the E2E suite and real steps. What a BFF forwards is not checked by it — the journeys prove the forwarding.
 
 ## Forbidden
-- Do NOT switch RabbitMQ → Kafka, or upgrade MassTransit to v9 (license — see HANDOFF).
+- Do NOT switch RabbitMQ → Kafka, or upgrade MassTransit to v9 (its license: 8.3.4 is the last open-source release).
 - Do NOT use git submodules (owner chose ProjectReference).
 - Do NOT hardcode secrets; dev-only creds are fine here but must stay out of production paths.
 
