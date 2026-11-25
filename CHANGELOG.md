@@ -13,7 +13,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The scenario matrix check** (`ScenarioMatrixTests`, on the running local stack): every operation of the four services' and both BFFs' OpenAPI documents serves a step and every step that is done names only operations that exist; the hub's pushes and the contracts package's events appear in the steps both ways; a journey names a real E2E test. The catalog is read with Markdig.
 - **The E2E suite uploads an avatar and reads it as an `<img>` does** (`AvatarScenarioTests`): one player uploads a
   picture through the user BFF, another player's page reads it at `/avatars/{id}` with the session cookie alone, no
-  CSRF header, and gets a WebP image the browser keeps for good at its version; without a session, nothing.
+  CSRF header, and gets a WebP image the browser keeps for good at its version; without a session, nothing. An
+  upload passes the user BFF up to the Identity Service's limit — the largest picture and its form reach the service,
+  which reads no picture in them — and a body past it is a 413: the limit holds on the real hosts, which a test host
+  does not have.
+- **A BFF takes the body its service takes** (`BodyLimitSyncTests`, no stack needed): the user BFF's limit of an
+  avatar's upload and the admin BFF's of an email template are the Identity Service's own limits of those routes —
+  each repository names the value itself, as a BFF references no service, and the check holds the copies equal.
 - **The release is checked against the local stack** (`ComposeSyncTests`, no stack needed): the compose file of
   `tbgp-deploy`, checked out beside this repository and read with a YAML parser, runs PostgreSQL, Redis, RabbitMQ,
   Garage and Seq at the very tags the AppHost runs and with its environment, key and value — the cluster's arguments
@@ -89,6 +95,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Moved `Microsoft.AspNetCore.SignalR.Client` to the security servicing release **10.0.15** (from 10.0.13).
 - Tests: added `YamlDotNet` **18.1.0** (the release's compose file read as YAML) — the version `Aspire.Hosting` itself
   runs on, so nothing new enters the build.
+- Tests: the consistency checks reference the Identity Service and both BFFs, and pin the patched
+  `Microsoft.AspNetCore.WebUtilities` **10.0.15** as the Identity Service does (its email provider's SDK pulls 10.0.12;
+  GHSA-x33c-w48q-qrgc) — a service's pins do not reach a project that references it.
 
 ## [0.2.0] - 2026-11-09
 

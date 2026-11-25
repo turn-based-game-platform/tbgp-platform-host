@@ -23,6 +23,10 @@
     <ProjectReference Include="..\..\src\TurnBasedGame.AppHost\TurnBasedGame.AppHost.csproj" />
     <!-- The scenario matrix reads the hub's push interface and, through it, the integration events of the contracts package. -->
     <ProjectReference Include="..\..\..\tbgp-notification-service\src\NotificationService.Api\NotificationService.Api.csproj" />
+    <!-- A BFF's route past the platform's default carries the limit its service declares — the copies held equal. -->
+    <ProjectReference Include="..\..\..\tbgp-identity-service\src\IdentityService.Api\IdentityService.Api.csproj" />
+    <ProjectReference Include="..\..\..\tbgp-user-bff\src\UserBffService.Api\UserBffService.Api.csproj" />
+    <ProjectReference Include="..\..\..\tbgp-admin-bff\src\AdminBffService.Api\AdminBffService.Api.csproj" />
     <!-- A journey of the catalog names a test of the E2E suite, whose addresses and HTTP handler the matrix uses too. -->
     <ProjectReference Include="..\Platform.E2E.Tests\Platform.E2E.Tests.csproj" />
   </ItemGroup>
