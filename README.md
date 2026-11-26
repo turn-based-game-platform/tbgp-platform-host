@@ -66,7 +66,7 @@ released images — at the commit of this repository the release pins, so a new 
 
 ## Consistency checks
 
-`tests/Platform.Consistency.Tests` checks the platform's parts against each other instead of walking through it, and so references them: the AppHost, the Notification Service (its hub's pushes and, through it, the contracts package's events), the Identity Service and both BFFs (`BodyLimitSyncTests`, no stack needed: a BFF lets through the body its service takes — the limits of an avatar's upload and of an email template, which each repository names, are held equal) and the E2E suite.
+`tests/Platform.Consistency.Tests` checks the platform's parts against each other instead of walking through it, and so references them: the AppHost, the Notification Service (its hub's pushes and, through it, the contracts package's events), the Identity Service and both BFFs (`BodyLimitSyncTests`, no stack needed: a BFF lets through the body its service takes — the limits of an avatar's upload and of an email template, which each repository names, are held equal), the platform's shared checks (`SharedChecksSyncTests`, no stack needed: the E2E suite builds under a copy of their rules, since it reads nuget.org alone, and the copy is held equal to their package) and the E2E suite.
 
 ### Scenario catalog
 
