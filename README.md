@@ -28,7 +28,7 @@ Local development orchestrator for the Turn-Based Game Platform. Uses **.NET Asp
 
 ## Prerequisites
 
-- .NET 10 SDK
+- the .NET SDK `global.json` names (10.0.404, or a later patch of its band)
 - Docker (running)
 
 ## Run
