@@ -45,9 +45,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   commit, or `local` for an image the platform's compose builds from a working tree — so a build that lost its commit
   is seen.
 - **The platform's shared checks hold every project** (`Platform.Shared.Build`): the .NET analyzers as errors, the
-  banned APIs, the reference checks, the audit of vulnerable packages — a vulnerable package a referenced service
-  brings in fails the build. The AppHost and the consistency checks take the package (the libraries' feed, for it
-  alone); the E2E suite, which builds from nuget.org alone and without a token, takes a copy of the rules
+  audit of vulnerable packages — a vulnerable package a referenced service brings in fails the build —, the reference
+  checks, and in the AppHost the banned APIs (a test project takes none). The AppHost and the consistency checks take
+  the package (the libraries' feed, for it alone); the E2E suite, which builds from nuget.org alone and without a
+  token, takes a copy of its props and analyzer configs — the analyzers, warnings as errors and the audit
   (`tests/Platform.E2E.Tests/SharedChecks/`), which `SharedChecksSyncTests` holds equal to the package. On the way:
   the suite's HTTP clients are disposed after each test, and its log writes with the invariant culture.
 
@@ -104,9 +105,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Tests: the consistency checks reference the Identity Service and both BFFs, and pin the patched
   `Microsoft.AspNetCore.WebUtilities` **10.0.15** as the Identity Service does (its email provider's SDK pulls 10.0.12;
   GHSA-x33c-w48q-qrgc) — a service's pins do not reach a project that references it.
-- **One .NET SDK, pinned by `global.json`** (10.0.404), locally and in the release's check, which builds the E2E suite:
-  the runner image also carries a newer SDK, which `dotnet` took without the file — its analyzers differ from the ones
-  a developer runs.
+- **One .NET SDK, pinned by `global.json`** (10.0.404), locally: the runner image also carries a newer SDK, which
+  `dotnet` took without the file — its analyzers differ from the ones a developer runs. The release's check, which
+  builds the E2E suite, takes it with its next pin of this repository (the commit it pins now has no `global.json`).
 
 ## [0.2.0] - 2026-11-09
 
