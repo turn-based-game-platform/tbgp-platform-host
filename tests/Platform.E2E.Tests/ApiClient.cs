@@ -1,7 +1,5 @@
-using System.Net;
 using System.Net.Http.Json;
 using System.Text;
-using System.Text.Json;
 
 namespace TurnBasedGame.Platform.E2E.Tests;
 
@@ -9,7 +7,7 @@ namespace TurnBasedGame.Platform.E2E.Tests;
 /// Thin HTTP client wrapper that logs every request/response so failures are
 /// traceable. Follows redirects manually where needed (login flow).
 /// </summary>
-public sealed class ApiClient
+public sealed class ApiClient : IDisposable
 {
     private readonly HttpClient _http;
     private readonly string _baseUrl;
@@ -63,6 +61,8 @@ public sealed class ApiClient
 
     private static string Truncate(string s, int max) =>
         s.Length <= max ? s : s[..max] + "…";
+
+    public void Dispose() => _http.Dispose();
 }
 
 /// <summary>Helpers for the Authorization Code + PKCE flow against the Identity Service.</summary>
@@ -99,5 +99,3 @@ public static class Pkce
         return html[start..end];
     }
 }
-
-public sealed record TokenResponse(string access_token, string? refresh_token);

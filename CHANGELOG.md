@@ -44,6 +44,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The systems overview's scenario checks every component's revision:** each names what it was built from — its
   commit, or `local` for an image the platform's compose builds from a working tree — so a build that lost its commit
   is seen.
+- **The platform's shared checks hold every project** (`Platform.Shared.Build`): the .NET analyzers as errors, the
+  banned APIs, the reference checks, the audit of vulnerable packages — a vulnerable package a referenced service
+  brings in fails the build. The AppHost and the consistency checks take the package (the libraries' feed, for it
+  alone); the E2E suite, which builds from nuget.org alone and without a token, takes a copy of the rules
+  (`tests/Platform.E2E.Tests/SharedChecks/`), which `SharedChecksSyncTests` holds equal to the package. On the way:
+  the suite's HTTP clients are disposed after each test, and its log writes with the invariant culture.
 
 ### Changed
 

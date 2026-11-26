@@ -1,0 +1,46 @@
+is_global = true
+global_level = 0
+
+# Raised - what the platform holds to.
+
+# A CancellationToken a method receives is passed on to what it calls.
+dotnet_diagnostic.CA2016.severity = error
+
+# Dead code: a private member nobody uses or reads, a value assigned and never read, a parameter nobody uses, a using
+# nothing needs.
+dotnet_diagnostic.IDE0051.severity = error
+dotnet_diagnostic.IDE0052.severity = error
+dotnet_diagnostic.IDE0059.severity = error
+dotnet_diagnostic.IDE0060.severity = error
+dotnet_diagnostic.IDE0005.severity = error
+
+# A namespace follows the folders.
+dotnet_style_namespace_match_folder = true
+dotnet_diagnostic.IDE0130.severity = error
+
+# An explicit log line is a [LoggerMessage] method, its template a constant.
+dotnet_diagnostic.CA1848.severity = error
+dotnet_diagnostic.CA2254.severity = error
+
+# A banned API (the lists beside this file).
+dotnet_diagnostic.RS0030.severity = error
+
+# Off - with the reason.
+
+# "Shared" is a keyword of Visual Basic; the platform is C# only.
+dotnet_diagnostic.CA1716.severity = none
+
+# A handler names its token "ct", whatever its interface calls it.
+dotnet_diagnostic.CA1725.severity = none
+
+# A Result<T>, a page and an enum's name are made by their own static factories.
+dotnet_diagnostic.CA1000.severity = none
+
+# A word of a type's name in a member's (EmptyJson.Object) says what it is.
+dotnet_diagnostic.CA1720.severity = none
+
+# Micro-optimisations that decide nothing at the platform's scale: a concrete type instead of an interface, a constant
+# array kept in a field (the generated migrations are full of them), a member marked static.
+dotnet_diagnostic.CA1859.severity = none
+dotnet_diagnostic.CA1861.severity = none
+dotnet_diagnostic.CA1822.severity = none

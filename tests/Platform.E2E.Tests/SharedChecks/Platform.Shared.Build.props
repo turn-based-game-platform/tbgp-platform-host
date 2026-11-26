@@ -1,0 +1,31 @@
+<Project>
+  <!-- The platform's shared checks, one set for every repository: a rule changes here and reaches all of them with the
+       next version of this package. A repository references it once, for every project (a GlobalPackageReference in its
+       Directory.Packages.props); the libraries import these files from their source. -->
+
+  <PropertyGroup>
+    <!-- The .NET analyzers at their recommended set; the global config raises what the platform holds to and turns off,
+         with the reason, what it does not. -->
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <!-- The code-style rules (IDE*) run in the build too, not only in an editor. -->
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <!-- The build reports an unnecessary using (IDE0005) only when it writes the documentation file. A missing XML
+         comment is no error: a comment is written where it states a fact the name and the types do not. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <!-- A warning is an error, locally as in a pipeline: nothing is left "for later". -->
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+
+    <!-- The package manager's audit of vulnerable packages, transitive ones included: a known vulnerability of any
+         severity fails the restore. An audit that could not run (no source answered) stays a warning. -->
+    <NuGetAudit>true</NuGetAudit>
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <NuGetAuditLevel>low</NuGetAuditLevel>
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1900</WarningsNotAsErrors>
+    <!-- A package's version is the one Directory.Packages.props names: no project overrides it. -->
+    <CentralPackageVersionOverrideEnabled>false</CentralPackageVersionOverrideEnabled>
+
+    <!-- The secret scanner's text rules, which a pipeline step reads from the restored package. -->
+    <PlatformGitleaksConfig>$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)', '..', 'gitleaks', 'platform.toml'))</PlatformGitleaksConfig>
+  </PropertyGroup>
+</Project>
