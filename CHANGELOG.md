@@ -98,6 +98,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Tests: the consistency checks reference the Identity Service and both BFFs, and pin the patched
   `Microsoft.AspNetCore.WebUtilities` **10.0.15** as the Identity Service does (its email provider's SDK pulls 10.0.12;
   GHSA-x33c-w48q-qrgc) — a service's pins do not reach a project that references it.
+- **One .NET SDK, pinned by `global.json`** (10.0.404), locally and in the release's check, which builds the E2E suite:
+  the runner image also carries a newer SDK, which `dotnet` took without the file — its analyzers differ from the ones
+  a developer runs.
 
 ## [0.2.0] - 2026-11-09
 
