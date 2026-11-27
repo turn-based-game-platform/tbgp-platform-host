@@ -4,6 +4,14 @@
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
   </PropertyGroup>
 
+  <!-- The platform's shared checks hold the AppHost and the consistency checks: analyzers as errors, the banned APIs, the
+       reference checks, the audit of vulnerable packages. Not the E2E suite: it builds from nuget.org alone, without a
+       token, and the package lives in the libraries' feed — it takes the same rules the SDK itself has in its project
+       file. -->
+  <ItemGroup>
+    <GlobalPackageReference Include="Platform.Shared.Build" Version="1.30.0" Condition="'$(MSBuildProjectName)' != 'Platform.E2E.Tests'" />
+  </ItemGroup>
+
   <ItemGroup>
     <!-- .NET Aspire (AppHost orchestration) -->
     <PackageVersion Include="Aspire.Hosting.AppHost" Version="13.6.5" />
@@ -26,5 +34,8 @@
     <PackageVersion Include="Markdig" Version="1.6.0" />
     <!-- Reads the platform release's compose file: the version Aspire.Hosting itself runs on -->
     <PackageVersion Include="YamlDotNet" Version="18.1.0" />
+    <!-- Security: the consistency checks reference the Identity Service, whose email provider's SDK pulls vulnerable web
+         utilities (<= 10.0.14, fixed in 10.0.15; GHSA-x33c-w48q-qrgc) — pinned as the service pins them -->
+    <PackageVersion Include="Microsoft.AspNetCore.WebUtilities" Version="10.0.15" />
   </ItemGroup>
 </Project>

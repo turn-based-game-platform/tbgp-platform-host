@@ -1,0 +1,10 @@
+is_global = true
+# Above the platform's own config: a test project's rules win where both set one.
+global_level = 1
+
+# A test's name reads as a sentence with underscores: Method_ShouldDoWhat.
+dotnet_diagnostic.CA1707.severity = none
+
+# A test that checks the logs writes its lines directly, with the templates it checks.
+dotnet_diagnostic.CA1848.severity = none
+dotnet_diagnostic.CA2254.severity = none

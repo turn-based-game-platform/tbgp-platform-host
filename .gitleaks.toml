@@ -1,0 +1,8 @@
+# gitleaks: its own rules, with one exception - the local stack's throwaway keys and certificate, committed on purpose
+# so a fresh clone runs (src/TurnBasedGame.AppHost/LocalKeys/). A real secret never enters this repository.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "The local stack's throwaway keys"
+paths = ['''^src/TurnBasedGame\.AppHost/LocalKeys/''']

@@ -7,13 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-11-27
+
+The local stack and the E2E suite that checked the platform's releases 0.4.1 and 0.4.2.
+
 ### Added
 
 - **The scenario catalog** (`SCENARIOS.md`): every step a player, an admin, the owner or the system takes on the platform — what the client calls and through which BFF, the operations that serve it, the events and pushes it raises, the tests that prove it, and whether it works today or which release brings it — and the journeys the E2E tests walk.
 - **The scenario matrix check** (`ScenarioMatrixTests`, on the running local stack): every operation of the four services' and both BFFs' OpenAPI documents serves a step and every step that is done names only operations that exist; the hub's pushes and the contracts package's events appear in the steps both ways; a journey names a real E2E test. The catalog is read with Markdig.
 - **The E2E suite uploads an avatar and reads it as an `<img>` does** (`AvatarScenarioTests`): one player uploads a
   picture through the user BFF, another player's page reads it at `/avatars/{id}` with the session cookie alone, no
-  CSRF header, and gets a WebP image the browser keeps for good at its version; without a session, nothing.
+  CSRF header, and gets a WebP image the browser keeps for good at its version; without a session, nothing. An
+  upload passes the user BFF up to the Identity Service's limit — the largest picture and its form reach the service,
+  which reads no picture in them — and a body past it is a 413: the limit holds on the real hosts, which a test host
+  does not have.
+- **A BFF takes the body its service takes** (`BodyLimitSyncTests`, no stack needed): the user BFF's limit of an
+  avatar's upload and the admin BFF's of an email template are the Identity Service's own limits of those routes —
+  each repository names the value itself, as a BFF references no service, and the check holds the copies equal.
 - **The release is checked against the local stack** (`ComposeSyncTests`, no stack needed): the compose file of
   `tbgp-deploy`, checked out beside this repository and read with a YAML parser, runs PostgreSQL, Redis, RabbitMQ,
   Garage and Seq at the very tags the AppHost runs and with its environment, key and value — the cluster's arguments
@@ -38,6 +48,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The systems overview's scenario checks every component's revision:** each names what it was built from — its
   commit, or `local` for an image the platform's compose builds from a working tree — so a build that lost its commit
   is seen.
+- **The platform's shared checks hold every project** (`Platform.Shared.Build`): the .NET analyzers as errors, the
+  audit of vulnerable packages — a vulnerable package a referenced service brings in fails the build —, the reference
+  checks, and in the AppHost the banned APIs (a test project takes none). The AppHost and the consistency checks take
+  the package (the libraries' feed, for it alone); the E2E suite, which builds from nuget.org alone and without a
+  token, takes a copy of its props and analyzer configs — the analyzers, warnings as errors and the audit
+  (`tests/Platform.E2E.Tests/SharedChecks/`), which `SharedChecksSyncTests` holds equal to the package. On the way:
+  the suite's HTTP clients are disposed after each test, and its log writes with the invariant culture.
 
 ### Changed
 
@@ -89,6 +106,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Moved `Microsoft.AspNetCore.SignalR.Client` to the security servicing release **10.0.15** (from 10.0.13).
 - Tests: added `YamlDotNet` **18.1.0** (the release's compose file read as YAML) — the version `Aspire.Hosting` itself
   runs on, so nothing new enters the build.
+- Tests: the consistency checks reference the Identity Service and both BFFs, and pin the patched
+  `Microsoft.AspNetCore.WebUtilities` **10.0.15** as the Identity Service does (its email provider's SDK pulls 10.0.12;
+  GHSA-x33c-w48q-qrgc) — a service's pins do not reach a project that references it.
+- **One .NET SDK, pinned by `global.json`** (10.0.404), locally: the runner image also carries a newer SDK, which
+  `dotnet` took without the file — its analyzers differ from the ones a developer runs. The release's check, which
+  builds the E2E suite, takes it with its next pin of this repository (the commit it pins now has no `global.json`).
 
 ## [0.2.0] - 2026-11-09
 
