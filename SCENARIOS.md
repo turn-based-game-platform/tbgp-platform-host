@@ -31,7 +31,7 @@ The machine reads these columns strictly; a cell it cannot read fails the check,
 | Served by | `service METHOD /path`, one per line (`<br>`); `—` for none. Services: `identity`, `chat`, `game`, `notification`, `user-bff`, `admin-bff`. Paths as the OpenAPI document writes them |
 | Events → pushes | `SomethingEvent → OnPush, OnPush`, one event per line; an event with no push is written alone; `—` for none |
 | Proven by | test class names separated by `;`; `—` for none. A `done` step names at least one |
-| Status | `done` — works today and is tested; otherwise the release that brings it (`0.4.2`) |
+| Status | `done` — works today and is tested; otherwise the release that brings it (`0.4.3`) |
 | Steps (journeys) | action IDs separated by `→` |
 | E2E test (journeys) | `Class.Method` of the E2E suite |
 
@@ -47,9 +47,9 @@ The machine reads these columns strictly; a cell it cannot read fails the check,
 | AUTH-06 | Player | Stay signed in: the BFF renews the access token before it expires | Signed in | Any user-bff `/api` call | identity POST /connect/token | — | AuthFlowTests; BffAccessTests | done |
 | AUTH-07 | Player | Sign out of the player app | Signed in | user-bff `POST /logout` | user-bff POST /logout<br>identity POST /connect/revoke | — | BffAccessTests; AuthFlowTests | done |
 | AUTH-08 | Admin | Sign out of the admin app | Signed in to the admin app | admin-bff `POST /logout` | admin-bff POST /logout<br>identity POST /connect/revoke | — | BffAccessTests; AuthFlowTests | done |
-| AUTH-09 | Player | Sign out of the identity provider too, so the next sign-in asks for the password | Signed in | user-bff `POST /logout` → identity ends its sign-in | identity POST /logout | — | LogoutTests | 0.4.2 |
-| AUTH-10 | Player | Change own password | Signed in | — | — | — | — | 0.4.2 |
-| AUTH-11 | Player | Reset a forgotten password by e-mail | Registered | — | — | — | — | 0.4.2 |
+| AUTH-09 | Player | Sign out of the identity provider too, so the next sign-in asks for the password | Signed in | user-bff `POST /logout` → identity ends its sign-in | identity POST /logout | — | LogoutTests | 0.4.4 |
+| AUTH-10 | Player | Change own password | Signed in | — | — | — | — | 0.4.4 |
+| AUTH-11 | Player | Reset a forgotten password by e-mail | Registered | — | — | — | — | 0.4.4 |
 | PLR-01 | Player | See own profile | Signed in | user-bff `GET /api/players/me` | identity GET /players/me | — | PlayerEndpointsTests; BanScenarioTests | done |
 | PLR-02 | Player | Find players by a part of the name | Signed in | user-bff `GET /api/players` | identity GET /players | — | PlayerPickerTests; PlayerEndpointsTests | done |
 | PLR-03 | Player | See another player's profile | Signed in | user-bff `GET /api/players/{id}` | identity GET /players/{id} | — | PlayerEndpointsTests | done |
@@ -79,7 +79,7 @@ The machine reads these columns strictly; a cell it cannot read fails the check,
 | GAME-07 | System | End a game whose player let the turn time run out | A game in progress | — | — | — | — | 0.7.0 |
 | ADM-01 | Admin | Find players in the registry | An admin session | admin-bff `GET /api/admin/players` | identity GET /admin/players | — | AdminPlayersTests; OwnerAndAdminsScenarioTests | done |
 | ADM-02 | Admin | Ban a player | The player is not an admin or the owner | admin-bff `POST /api/admin/players/{id}/ban` | identity POST /admin/players/{id}/ban | UserBannedEvent → OnAdminFeedUpdated | PlayerEndpointsTests; AdminPlayersTests; BanScenarioTests | done |
-| ADM-03 | Player | Learn at once of own ban (the push is sent to a group the player is not in) | Signed in, connected to live updates | — | — | UserBannedEvent → OnUserBanned | — | 0.4.2 |
+| ADM-03 | Player | Learn at once of own ban (the push is sent to a group the player is not in) | Signed in, connected to live updates | — | — | UserBannedEvent → OnUserBanned | — | 0.4.3 |
 | ADM-04 | Admin | Lift a ban | The player is banned | admin-bff `POST /api/admin/players/{id}/unban` | identity POST /admin/players/{id}/unban | — | PlayerEndpointsTests; OwnerAndAdminsTests | done |
 | ADM-05 | Admin | Deactivate a player | The player is not an admin or the owner | admin-bff `POST /api/admin/players/{id}/deactivate` | identity POST /players/{id}/deactivate | — | PlayerEndpointsTests; OwnerAndAdminsTests | done |
 | ADM-06 | Admin | Reactivate a player | The player is deactivated | admin-bff `POST /api/admin/players/{id}/reactivate` | identity POST /admin/players/{id}/reactivate | — | PlayerEndpointsTests; OwnerAndAdminsTests | done |
