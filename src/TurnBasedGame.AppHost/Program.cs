@@ -96,7 +96,7 @@ var identity = WithSeq(builder.AddProject<Projects.IdentityService_Api>("identit
     // The local stack's owner, throwaway credentials like the rest of this file: the E2E suite makes its admins through it.
     .WithEnvironment("Owner__Email", "owner@test.com")
     .WithEnvironment("Owner__Password", "Password123")
-    .WithEnvironment("Owner__DisplayName", "platform-owner")
+    .WithEnvironment("Owner__Nickname", "platform-owner")
     // Every E2E player registers and signs in from this machine's one address: the attempt limits per client
     // address would stop the suite after a few players. The limits themselves are proven in identity's tests.
     .WithEnvironment("Auth__SignInLimit__PermitLimit", "10000")
