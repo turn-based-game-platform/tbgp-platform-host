@@ -1,3 +1,7 @@
+// The scenarios share one running platform — its owner, its limits per address: they run one at a time, whatever a
+// fixture may declare.
+[assembly: NUnit.Framework.LevelOfParallelism(1)]
+
 namespace TurnBasedGame.Platform.E2E.Tests;
 
 /// <summary>

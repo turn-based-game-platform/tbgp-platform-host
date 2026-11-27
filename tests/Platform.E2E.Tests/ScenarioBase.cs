@@ -30,6 +30,14 @@ public abstract class ScenarioBase
         RunId = Guid.NewGuid().ToString("N")[..12];
     }
 
+    [TearDown]
+    public void TearDown()
+    {
+        Identity.Dispose();
+        UserBff.Dispose();
+        AdminBff.Dispose();
+    }
+
     /// <summary>Registers + confirms a player and returns their account id; a name is one account's, so the run's id joins it.</summary>
     protected Task<Guid> RegisterPlayerAsync(string email, string displayName) =>
         Auth.RegisterAndConfirmAsync(Identity, email, Password, $"{displayName}-{RunId}");

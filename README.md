@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/mark-dark.svg">
+    <img alt="" src=".github/assets/mark-light.svg" width="96" height="96">
+  </picture>
+</p>
+
 # tbgp-platform-host
 
 Local development orchestrator for the Turn-Based Game Platform. Uses **.NET Aspire** to bring up the full stack — infrastructure containers (PostgreSQL, Redis, RabbitMQ, Garage — the object storage, Seq) and the email provider's stub (WireMock.Net — nothing is ever sent) plus all backend services and BFFs — with a single command.
@@ -21,7 +28,7 @@ Local development orchestrator for the Turn-Based Game Platform. Uses **.NET Asp
 
 ## Prerequisites
 
-- .NET 10 SDK
+- the .NET SDK `global.json` names (10.0.404, or a later patch of its band)
 - Docker (running)
 
 ## Run
@@ -36,12 +43,12 @@ The Aspire dashboard opens automatically and shows every resource, its endpoint,
 
 - The AppHost references the sibling service repositories via relative `ProjectReference` paths (`../tbgp-*`). They must be checked out alongside this repo.
 - Credentials are dev-only (PostgreSQL `dev`, RabbitMQ `guest`, Garage's local access key) and pinned.
-- The environment a deployment's environment file gives a service, the AppHost gives as environment variables under the same keys: chat, game and notification get their database and Redis as connection strings, and the broker (`RabbitMQ__Host`), the identity provider (`Auth__Authority`) and Seq (`Serilog__WriteTo__Seq__*`) from the stack's own resources. Both BFFs get Redis as a connection string, and the services behind them (`Bff__IdentityUrl`, `Bff__ChatUrl`, `Bff__GameUrl`, `Bff__NotificationUrl`; the admin BFF's `Bff__UserBffUrl`), the identity provider (`Bff__Authority`), their own public address of the sign-in's return (`Bff__RedirectUri`, from their own endpoint — local and plain http, so their cookies are not `Secure`), the local client secret (`Bff__ClientSecret`) and Seq. The Identity Service gets its database and Redis as connection strings, the broker, the object storage (`ObjectStorage__*`: Garage's address, its region and the local key; the service creates its bucket itself), the email provider (`Resend__*`: the address of its stub — a WireMock.Net container on port 5400 answering by the mappings the Identity Service keeps for its own tests, mounted from `../tbgp-identity-service/stubs/resend/mappings` — and the one key the stub accepts), a neutral brand for its pages (`Branding__Name`), Seq, the local owner, the player app's address (`Auth__DefaultReturnUrl`) and its own public address (`Auth__PublicAddress` — the issuer of its tokens and the base of the confirmation link), the BFFs' clients (`Clients__UserBff__*`, `Clients__AdminBff__*`: the return address and the secret each BFF gets too), the keys of its tokens (`Auth__Keys__Signing`, `Auth__Keys__Encryption`) and the certificate its Data Protection keys are encrypted under in its database (`DataProtection__Certificate`, `DataProtection__CertificateKey`) — the local stack's throwaway RSA keys and self-signed certificate, committed in `src/TurnBasedGame.AppHost/LocalKeys/` like the other local credentials: the same at every start, so the codes, refresh tokens, sign-in cookies and emailed links it issued stay readable.
+- The environment a deployment's environment file gives a service, the AppHost gives as environment variables under the same keys: chat and game get their database and Redis, notification its database, as connection strings, and the broker (`RabbitMQ__Host`), the identity provider (`Auth__Authority`) and Seq (`Serilog__WriteTo__Seq__*`) from the stack's own resources. Both BFFs get Redis as a connection string, and the services behind them (`Bff__IdentityUrl`, `Bff__ChatUrl`, `Bff__GameUrl`, `Bff__NotificationUrl`; the admin BFF's `Bff__UserBffUrl`), the identity provider (`Bff__Authority`), their own public address of the sign-in's return (`Bff__RedirectUri`, from their own endpoint — local and plain http, so their cookies are not `Secure`), the local client secret (`Bff__ClientSecret`), Seq and the platform's version, `Platform__Version=local` (the release's compose file gives its own). The Identity Service gets its database and Redis as connection strings, the broker, the object storage (`ObjectStorage__*`: Garage's address, its region and the local key; the service creates its bucket itself), the email provider (`Resend__*`: the address of its stub — a WireMock.Net container on port 5400 answering by the mappings the Identity Service keeps for its own tests, mounted from `../tbgp-identity-service/stubs/resend/mappings` — and the one key the stub accepts), a neutral brand for its pages (`Branding__Name`), Seq, the local owner, the player app's address (`Auth__DefaultReturnUrl`) and its own public address (`Auth__PublicAddress` — the issuer of its tokens and the base of the confirmation link), the BFFs' clients (`Clients__UserBff__*`, `Clients__AdminBff__*`: the return address and the secret each BFF gets too), the keys of its tokens (`Auth__Keys__Signing`, `Auth__Keys__Encryption`) and the certificate its Data Protection keys are encrypted under in its database (`DataProtection__Certificate`, `DataProtection__CertificateKey`) — the local stack's throwaway RSA keys and self-signed certificate, committed in `src/TurnBasedGame.AppHost/LocalKeys/` like the other local credentials: the same at every start, so the codes, refresh tokens, sign-in cookies and emailed links it issued stay readable.
 - Frontends (`tbgp-user-frontend`, `tbgp-admin-frontend`) are not yet wired in — they are added once the Vite projects exist.
 
 ## E2E regression tests
 
-`tests/Platform.E2E.Tests` runs cross-service scenarios through the BFFs, as a player's or an admin's app would: a chat with a deleted message, a game from an invite played turn by turn, a ban and a deactivation, the owner making and unmaking an admin, who reaches what through each BFF, an admin's verdict and rollback, the systems overview, pushes through the hub and one trace across the broker, an avatar uploaded and shown as an `<img>` shows it. Players register through the Identity Service's pages; admins are made through the seeded dev owner over the API; no scenario touches a database. `NothingOutwardTests` reads the log viewer's own outward settings — update checks, usage and error reports — from its API: all off.
+`tests/Platform.E2E.Tests` runs cross-service scenarios through the BFFs, as a player's or an admin's app would: a chat with a deleted message, a game from an invite played turn by turn, a ban and a deactivation, the owner making and unmaking an admin, who reaches what through each BFF, an admin's verdict and rollback, the systems overview, pushes through the hub and one trace across the broker, an avatar uploaded and shown as an `<img>` shows it, an upload passing the user BFF up to the Identity Service's limit and no further. Players register through the Identity Service's pages; admins are made through the seeded dev owner over the API; no scenario touches a database. `NothingOutwardTests` reads the log viewer's own outward settings — update checks, usage and error reports — from its API: all off.
 
 The suite is a black box: it reaches a running platform over HTTP only, starts nothing and references no project, so it builds from this repository alone, on packages of nuget.org. Its addresses come from `E2E_*` env vars:
 
@@ -54,9 +61,12 @@ dotnet test tests/Platform.E2E.Tests     # the stack already running
 
 Tests are idempotent (unique emails per run) so they can be re-run against a persistent stack.
 
+The platform's release (`tbgp-deploy`) runs this suite in its release check, on every pull request there, against the
+released images — at the commit of this repository the release pins, so a new test reaches the check by a commit there.
+
 ## Consistency checks
 
-`tests/Platform.Consistency.Tests` checks the platform's parts against each other instead of walking through it, and so references them: the AppHost, the Notification Service (its hub's pushes and, through it, the contracts package's events) and the E2E suite.
+`tests/Platform.Consistency.Tests` checks the platform's parts against each other instead of walking through it, and so references them: the AppHost, the Notification Service (its hub's pushes and, through it, the contracts package's events), the Identity Service and both BFFs (`BodyLimitSyncTests`, no stack needed: a BFF lets through the body its service takes — the limits of an avatar's upload and of an email template, which each repository names, are held equal), the platform's shared checks (`SharedChecksSyncTests`, no stack needed: the E2E suite builds under a copy of their rules, since it reads nuget.org alone, and the copy is held equal to their package) and the E2E suite.
 
 ### Scenario catalog
 
