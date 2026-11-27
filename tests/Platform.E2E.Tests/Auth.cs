@@ -22,9 +22,9 @@ public static class Auth
     /// Registers a user on the Identity Service's registration page and confirms their email by opening the
     /// link that the dev file-based email sender wrote, as a browser would. This exercises the full path:
     /// register page → outbox → RabbitMQ → consumer → dev sender → file → the link (GET) → sign-in page.
-    /// Returns the userId (the link carries it).
+    /// Returns the account's id (the link carries it) — the player's too, the one id every route takes.
     /// </summary>
-    public static async Task<Guid> RegisterAndConfirmAsync(ApiClient identity, string email, string password, string displayName)
+    public static async Task<Guid> RegisterAndConfirmAsync(ApiClient identity, string email, string password, string nickname)
     {
         // The page first: it sets the anti-forgery cookie and carries the token its form must post back.
         var page = await identity.GetAsync("/register");
@@ -34,7 +34,7 @@ public static class Auth
         [
             new("email", email),
             new("password", password),
-            new("displayName", displayName),
+            new("nickname", nickname),
             new("__RequestVerificationToken", antiforgery)
         ]);
         if (register.StatusCode != HttpStatusCode.Redirect)

@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **The E2E suite follows the Identity Service's one id and its accounts' routes:** a player's id is their account's,
+  so the admins' and the owner's actions take the id the player's own profile shows, under `/api/admin/accounts/**`;
+  closing one's own account is `DELETE /api/accounts/me`; registration posts a `nickname`. The local owner's seed takes
+  `Owner__Nickname`. The scenario catalog follows: the new routes, the nickname's change and the optional display
+  name's, and the email templates as the owner's.
+
+### Added
+
+- **A banned player is told at once** (`BanScenarioTests`): connected to the notification hub through the user BFF
+  before the ban, the player's own connection is pushed `OnUserBanned` with the ban's reason — the push names the
+  account, the group the hub keeps the connection in — and the player can no longer sign in.
+
 ## [0.3.0] - 2026-11-27
 
 The local stack and the E2E suite that checked the platform's releases 0.4.1 and 0.4.2.

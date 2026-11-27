@@ -15,7 +15,7 @@ public sealed class AccessScenarioTests : ScenarioBase
         TestLog.Scenario($"access: anonymous, {app} app");
         var (baseUrl, path) = app == "user"
             ? (UserBff.BaseUrl, "/api/players/me")
-            : (AdminBff.BaseUrl, "/api/admin/players");
+            : (AdminBff.BaseUrl, "/api/admin/accounts");
 
         using var client = new HttpClient(TestHttp.Handler()) { BaseAddress = new Uri(baseUrl + "/") };
         client.DefaultRequestHeaders.Add("X-CSRF", "1");
@@ -48,6 +48,6 @@ public sealed class AccessScenarioTests : ScenarioBase
 
         using var admin = await LoginAsync(await RegisterAdminAsync("admin"));
 
-        (await admin.GetAsync("/api/admin/players")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await admin.GetAsync("/api/admin/accounts")).StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 }
