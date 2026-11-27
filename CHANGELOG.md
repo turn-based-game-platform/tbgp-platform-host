@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The local stack gives what ending an account's access needs:** both BFFs get the broker (`RabbitMQ__Host`, and
+  they wait for it) and the address the Identity Service sends the browser back to once it ended its sign-in
+  (`Bff__PostLogoutRedirectUri`); the Identity Service gets the same addresses for its clients
+  (`Clients__UserBff__PostLogoutRedirectUri`, `Clients__AdminBff__PostLogoutRedirectUri`).
+
 - **The E2E suite follows the Identity Service's one id and its accounts' routes:** a player's id is their account's,
   so the admins' and the owner's actions take the id the player's own profile shows, under `/api/admin/accounts/**`;
   closing one's own account is `DELETE /api/accounts/me`; registration posts a `nickname`. The local owner's seed takes

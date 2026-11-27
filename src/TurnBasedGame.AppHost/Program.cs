@@ -147,7 +147,8 @@ const string LocalClientSecret = "dev-secret-change-me";
 
 // What a deployment's environment file gives a BFF, here as environment variables under the same keys: the services
 // behind it, the identity provider, its client secret, its own public address (where the identity provider sends the
-// browser back after a sign-in, built from its own endpoint) and Seq. Its appsettings.json holds none of it; Redis comes
+// browser back after a sign-in and after the Identity Service ended its sign-in, built from its own endpoint), the
+// broker (the Identity Service's events that end an account's sessions) and Seq. Its appsettings.json holds none of it; Redis comes
 // from WithReference as a connection string. And what the platform's release gives it: the platform's version — none
 // here, the local stack is no release.
 IResourceBuilder<ProjectResource> WithBffEnvironment(IResourceBuilder<ProjectResource> bff) => WithSeq(bff)
@@ -158,6 +159,9 @@ IResourceBuilder<ProjectResource> WithBffEnvironment(IResourceBuilder<ProjectRes
     .WithEnvironment("Bff__Authority", identity.GetEndpoint("http"))
     .WithEnvironment("Bff__ClientSecret", LocalClientSecret)
     .WithEnvironment("Bff__RedirectUri", ReferenceExpression.Create($"{bff.GetEndpoint("http")}/signin-oidc"))
+    .WithEnvironment("Bff__PostLogoutRedirectUri", ReferenceExpression.Create($"{bff.GetEndpoint("http")}/signout-callback-oidc"))
+    .WithEnvironment("RabbitMQ__Host", rabbitmq)
+    .WaitFor(rabbitmq)
     .WithEnvironment("Platform__Version", "local");
 
 var userBff = WithBffEnvironment(builder.AddProject<Projects.UserBffService_Api>("user-bff"))
@@ -180,8 +184,10 @@ identity
     .WithEnvironment("Auth__DefaultReturnUrl", ReferenceExpression.Create($"{userBff.GetEndpoint("http")}/"))
     .WithEnvironment("Auth__PublicAddress", identity.GetEndpoint("http"))
     .WithEnvironment("Clients__UserBff__RedirectUri", ReferenceExpression.Create($"{userBff.GetEndpoint("http")}/signin-oidc"))
+    .WithEnvironment("Clients__UserBff__PostLogoutRedirectUri", ReferenceExpression.Create($"{userBff.GetEndpoint("http")}/signout-callback-oidc"))
     .WithEnvironment("Clients__UserBff__ClientSecret", LocalClientSecret)
     .WithEnvironment("Clients__AdminBff__RedirectUri", ReferenceExpression.Create($"{adminBff.GetEndpoint("http")}/signin-oidc"))
+    .WithEnvironment("Clients__AdminBff__PostLogoutRedirectUri", ReferenceExpression.Create($"{adminBff.GetEndpoint("http")}/signout-callback-oidc"))
     .WithEnvironment("Clients__AdminBff__ClientSecret", LocalClientSecret);
 
 // The keys of the Identity Service's tokens (signing, encryption) and the certificate its Data Protection keys are
