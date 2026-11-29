@@ -42,6 +42,20 @@ public sealed class AccessScenarioTests : ScenarioBase
     }
 
     [Test]
+    public async Task APlayerSigningInToTheAdminApp_IsSentToTheAppNamingWhy()
+    {
+        TestLog.Scenario("access: a player signs in to the admin app");
+
+        var email = $"player-{RunId}@test.com";
+        await RegisterPlayerAsync(email, "player");
+
+        // The Identity Service refuses the admin scope to an account without admin rights; the BFF names it, so the app can
+        // say so in its own words — not a bare error page, and not /login again, which would go straight back.
+        var refused = await FluentActions.Awaiting(() => LoginAdminAsync(email)).Should().ThrowAsync<SignInNotCompletedException>();
+        refused.Which.Landing.Should().Be("/?signInError=Bff.SignInDenied");
+    }
+
+    [Test]
     public async Task AnAdminInThePlayerApp_HasNoAdminRoutes()
     {
         TestLog.Scenario("access: admin through the player app");
