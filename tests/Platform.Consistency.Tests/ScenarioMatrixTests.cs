@@ -33,8 +33,9 @@ public sealed class ScenarioMatrixTests
     };
 
     // Served outside any OpenAPI document: the OpenID Connect endpoints (the identity provider handles them ahead of
-    // the endpoint routing) and the SignalR hub (a WebSocket, not an operation).
-    private static readonly string[] OutsideDocuments = ["/connect/", "/hubs/"];
+    // the endpoint routing), a BFF's return from the identity provider's end of a sign-in (a request delegate that
+    // answers by itself, which no document describes) and the SignalR hub (a WebSocket, not an operation).
+    private static readonly string[] OutsideDocuments = ["/connect/", "/signout-callback-oidc", "/hubs/"];
 
     private static readonly string[] Operations = ["get", "post", "put", "patch", "delete"];
 

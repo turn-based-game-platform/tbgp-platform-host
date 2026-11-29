@@ -7,8 +7,9 @@ using NUnit.Framework;
 namespace TurnBasedGame.Platform.E2E.Tests;
 
 /// <summary>
-/// The realtime path through the BFF's hub route, and one trace from a player's request across the broker into another
-/// service, read from the logs the stack ships to Seq.
+/// The realtime path through the BFF's hub route, and one trace from a player's request across the broker into the
+/// services that consume it — the game service and the notification service, which pushes — read from the logs the stack
+/// ships to Seq.
 /// </summary>
 [TestFixture]
 public sealed class RealtimeAndTraceScenarioTests : ScenarioBase
@@ -30,12 +31,10 @@ public sealed class RealtimeAndTraceScenarioTests : ScenarioBase
 
         var messageReceived = new TaskCompletionSource<MessagePush>(TaskCreationOptions.RunContinuationsAsynchronously);
         var sessionStarted = new TaskCompletionSource<SessionPush>(TaskCreationOptions.RunContinuationsAsynchronously);
-        await using var hub = new HubConnectionBuilder()
-            .WithUrl(new Uri($"{UserBff.BaseUrl}/hubs/notifications"), options => options.Cookies = bob.Cookies)
-            .Build();
-        hub.On<MessagePush>("OnMessageReceived", push => messageReceived.TrySetResult(push));
-        hub.On<SessionPush>("OnSessionStarted", push => sessionStarted.TrySetResult(push));
-        await hub.StartAsync();
+        await using var hub = NotificationHub.Of(UserBff, bob);
+        hub.Connection.On<MessagePush>("OnMessageReceived", push => messageReceived.TrySetResult(push));
+        hub.Connection.On<SessionPush>("OnSessionStarted", push => sessionStarted.TrySetResult(push));
+        await hub.Connection.StartAsync();
 
         TestLog.Step(2, 4, "alice writes, and bob is pushed the message");
         var conversationId = await StartConversationAsync(alice, bobId);
@@ -50,7 +49,7 @@ public sealed class RealtimeAndTraceScenarioTests : ScenarioBase
         await EnsureOkAsync(await bob.SendAsync(accept));
         var session = await sessionStarted.Task.WaitAsync(PushTimeout);
 
-        TestLog.Step(4, 4, "that trace holds the chat service's line and the game service's");
+        TestLog.Step(4, 4, "that trace holds the chat service's line, the game service's and the notification service's");
         using var seq = new HttpClient(TestHttp.Handler()) { BaseAddress = new Uri(TestConfig.SeqBaseUrl + "/") };
         var filter = Uri.EscapeDataString($"@TraceId = '{traceId}'");
         await EventuallyAsync(
@@ -63,7 +62,26 @@ public sealed class RealtimeAndTraceScenarioTests : ScenarioBase
                     : null;
             },
             "the trace's lines from the chat and the game services in Seq");
+
+        // The notification service writes no line of its own: the platform's line of each consumed message is its step —
+        // here the game's start, which it pushed to bob.
+        var notificationsStep = Uri.EscapeDataString(
+            $"@TraceId = '{traceId}' and Application = '{NotificationService}' and SourceContext = '{ConsumeLog}' " +
+            $"and MessageType = '{GameStartedEvent}'");
+        await EventuallyAsync(
+            async () =>
+            {
+                var events = await seq.GetStringAsync($"api/events?filter={notificationsStep}&count=1");
+                return events.Contains(ConsumeLog, StringComparison.Ordinal) ? events : null;
+            },
+            "the notification service's line of the game's start under the trace in Seq");
     }
+
+    // The process, the category of the platform's line of a consumed message and the game's start's type, as the logs
+    // name them (the suite references no service and no contracts).
+    private const string NotificationService = "TurnBasedGame.NotificationService.Api";
+    private const string ConsumeLog = "Platform.Shared.Messaging.ConsumeLog";
+    private const string GameStartedEvent = "GameSessionStartedEvent";
 
     private sealed record MessagePush(string BodyPreview);
 

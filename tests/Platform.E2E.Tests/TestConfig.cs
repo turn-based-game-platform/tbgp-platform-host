@@ -20,6 +20,12 @@ public static class TestConfig
     public static string SeqBaseUrl => Env("E2E_SEQ", "http://localhost:5342");
     public static string ResendStubBaseUrl => Env("E2E_RESEND_STUB", "http://localhost:5400");
 
+    /// <summary>
+    /// How long an access token of the platform under test lives: the local stack's and the localhost release's
+    /// lifetime, which the consistency checks hold equal to this, so a wait past it outlives a token for certain.
+    /// </summary>
+    public static readonly TimeSpan AccessTokenLifetime = TimeSpan.FromSeconds(75);
+
     private static string Env(string name, string fallback)
     {
         var value = Environment.GetEnvironmentVariable(name);
