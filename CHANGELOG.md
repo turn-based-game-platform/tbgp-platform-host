@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-11-29
+
+The local stack and the E2E suite that check the platform's release 0.4.3.
+
 ### Changed
 
 - **The local stack gives what ending an account's access needs:** both BFFs get the broker (`RabbitMQ__Host`, and
