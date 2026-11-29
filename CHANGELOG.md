@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   they wait for it) and the address the Identity Service sends the browser back to once it ended its sign-in
   (`Bff__PostLogoutRedirectUri`); the Identity Service gets the same addresses for its clients
   (`Clients__UserBff__PostLogoutRedirectUri`, `Clients__AdminBff__PostLogoutRedirectUri`).
+- **Access tokens live 75 seconds in the local stack** (`Auth__AccessTokenLifetime`; 5 minutes elsewhere): longer than
+  the BFFs' refresh window, short enough for the E2E suite to wait one out. `ComposeSyncTests` holds the AppHost's and
+  the release's lifetime on localhost to the one the suite waits out — a longer token would let a refresh that never
+  happened pass.
 
 - **The E2E suite follows the Identity Service's one id and its accounts' routes:** a player's id is their account's,
   so the admins' and the owner's actions take the id the player's own profile shows, under `/api/admin/accounts/**`;
@@ -25,6 +29,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A banned player is told at once** (`BanScenarioTests`): connected to the notification hub through the user BFF
   before the ban, the player's own connection is pushed `OnUserBanned` with the ban's reason — the push names the
   account, the group the hub keeps the connection in — and the player can no longer sign in.
+- **Access taken away ends at once** (`BanScenarioTests`, `OwnerAndAdminsScenarioTests`): a ban closes the player's
+  hub connection after its push, and the player's next call through the BFF is a 401; a closed account the same; the
+  admin rights taken end the admin app's session and admin connection, the player app's left as they are.
+- **Signing out ends the sign-in at the Identity Service** (`SignOutScenarioTests`): in either app, the sign-out goes
+  through the Identity Service's end of its sign-in and back, and the next sign-in in the same browser asks for the
+  password — before it, the same browser signed in without one.
+- **A session outlives its access token** (`TokenRefreshScenarioTests`): past the token's expiry, the next call
+  through the BFF is served — the BFF renewed the token, which the Identity Service would refuse otherwise.
+- **A player refused by the admin app is told why** (`AccessScenarioTests`): the sign-in lands on the app's root with
+  `signInError=Bff.SignInDenied`, not on a bare error page.
+- **One trace shows the notification service's step** (`RealtimeAndTraceScenarioTests`): the platform's line of the
+  game's start the service consumed, under the trace of the player's request.
+- The E2E suite's hub connections go through its HTTP handler, the WebSocket's included (`NotificationHub`): the
+  release's `admin.localhost` is this machine's loopback, which the system resolver of Windows does not know.
+- The scenario catalog: the sign-out through the Identity Service and the sign-in after it, a refused sign-in to the
+  admin app, the account's events that end its access (`AccountDeactivatedEvent`, `AdminRightsRevokedEvent`) and the
+  step that ends its sessions and connections; the BFFs' `/signout-callback-oidc`.
 
 ## [0.3.0] - 2026-11-27
 
