@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
 using NUnit.Framework;
@@ -129,6 +130,15 @@ public abstract class ScenarioBase
         await EnsureOkAsync(response);
         return (await response.Content.ReadFromJsonAsync<T>())!;
     }
+
+    /// <summary>
+    /// Waits for a session's end at its BFF — an event through the broker ends it, so a call there answers 401 once the
+    /// BFF took the event.
+    /// </summary>
+    protected static Task SessionEndedAsync(HttpClient client, string probePath) =>
+        EventuallyAsync(
+            async () => await client.GetAsync(probePath) is { StatusCode: HttpStatusCode.Unauthorized } refused ? refused : null,
+            $"the session's end: {probePath} answering 401");
 
     protected static async Task<T> EventuallyAsync<T>(Func<Task<T?>> read, string what)
         where T : class
