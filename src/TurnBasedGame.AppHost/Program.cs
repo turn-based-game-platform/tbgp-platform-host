@@ -101,6 +101,9 @@ var identity = WithSeq(builder.AddProject<Projects.IdentityService_Api>("identit
     // address would stop the suite after a few players. The limits themselves are proven in identity's tests.
     .WithEnvironment("Auth__SignInLimit__PermitLimit", "10000")
     .WithEnvironment("Auth__RegistrationLimit__PermitLimit", "10000")
+    // Access tokens live 75 seconds here, not the committed 5 minutes: longer than the BFFs' refresh window (a minute),
+    // short enough for the E2E suite to wait one out and see the BFF renew it without a new sign-in.
+    .WithEnvironment("Auth__AccessTokenLifetime", "00:01:15")
     .WithHttpEndpoint(port: 5100)
     .WaitFor(rabbitmq)
     .WaitFor(redis)
