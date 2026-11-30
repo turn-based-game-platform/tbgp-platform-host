@@ -17,6 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   steps that will publish it — changing a password and resetting a forgotten one (both still ahead).
 - **The scenario catalog serves the password change by the Identity Service's page** (`/account/password`): the step
   names the page's operations and the tests that hold it; its journey through both apps comes with the E2E suite.
+- **The scenario catalog serves the password reset by the Identity Service's pages** (`/forgot-password`,
+  `/forgot-password/sent`, `/reset-password`): the step names their operations and the tests that hold them.
 
 ## [0.4.0] - 2026-11-29
 
