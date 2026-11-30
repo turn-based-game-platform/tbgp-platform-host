@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **The local owner's password is 16 characters and more,** as the Identity Service now requires (`Owner__Password`,
   `local-dev-passphrase`); the E2E suite signs its players and the owner in with it.
+- **The scenario catalog names the new event** of the contracts package 1.3.0, `AccountCredentialsChangedEvent`, on the
+  steps that will publish it — changing a password and resetting a forgotten one (both still ahead).
 
 ## [0.4.0] - 2026-11-29
 
