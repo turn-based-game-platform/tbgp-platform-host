@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
 using NUnit.Framework;
@@ -38,9 +39,12 @@ public abstract class ScenarioBase
         AdminBff.Dispose();
     }
 
-    /// <summary>Registers + confirms a player and returns their account id; a name is one account's, so the run's id joins it.</summary>
-    protected Task<Guid> RegisterPlayerAsync(string email, string displayName) =>
-        Auth.RegisterAndConfirmAsync(Identity, email, Password, $"{displayName}-{RunId}");
+    /// <summary>
+    /// Registers + confirms a player and returns their id — their account's; a nickname is one account's, so the run's id
+    /// joins it.
+    /// </summary>
+    protected Task<Guid> RegisterPlayerAsync(string email, string nickname) =>
+        Auth.RegisterAndConfirmAsync(Identity, email, Password, $"{nickname}-{RunId}");
 
     protected Task<BffClient> LoginAsync(string email) => Auth.LoginThroughBffAsync(UserBff, email, Password);
 
@@ -62,8 +66,11 @@ public abstract class ScenarioBase
         }
     }
 
-    /// <summary>The id of a player's profile, which the admin routes take (the account id is another one).</summary>
-    protected async Task<Guid> ProfileIdAsync(string email)
+    /// <summary>
+    /// A player's id as their own profile names it — their account's, the one id the admins' and the owner's routes take
+    /// too.
+    /// </summary>
+    protected async Task<Guid> PlayerIdAsync(string email)
     {
         using var player = await LoginAsync(email);
         return (await ReadOkAsync<Profile>(await player.GetAsync("/api/players/me"))).Id;
@@ -74,10 +81,10 @@ public abstract class ScenarioBase
     {
         var email = $"{name}-{RunId}@test.com";
         await RegisterPlayerAsync(email, name);
-        var profileId = await ProfileIdAsync(email);
+        var playerId = await PlayerIdAsync(email);
 
         using var owner = await LoginOwnerAsync();
-        await EnsureOkAsync(await owner.PostAsync($"/api/admin/players/{profileId}/grant-admin", null));
+        await EnsureOkAsync(await owner.PostAsync($"/api/admin/accounts/{playerId}/grant-admin", null));
         return email;
     }
 
@@ -123,6 +130,15 @@ public abstract class ScenarioBase
         await EnsureOkAsync(response);
         return (await response.Content.ReadFromJsonAsync<T>())!;
     }
+
+    /// <summary>
+    /// Waits for a session's end at its BFF — an event through the broker ends it, so a call there answers 401 once the
+    /// BFF took the event.
+    /// </summary>
+    protected static Task SessionEndedAsync(HttpClient client, string probePath) =>
+        EventuallyAsync(
+            async () => await client.GetAsync(probePath) is { StatusCode: HttpStatusCode.Unauthorized } refused ? refused : null,
+            $"the session's end: {probePath} answering 401");
 
     protected static async Task<T> EventuallyAsync<T>(Func<Task<T?>> read, string what)
         where T : class

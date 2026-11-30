@@ -1,3 +1,4 @@
+using System.Globalization;
 using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
 using Aspire.Hosting.Testing;
@@ -173,6 +174,30 @@ public sealed class ComposeSyncTests
             if (localOnly.Count > 0)
             {
                 mismatches.Add($"{resourceName}: only the local stack gives {string.Join(", ", localOnly)}");
+            }
+        }
+
+        mismatches.ShouldBeNone();
+    }
+
+    [Test]
+    public async Task TheAccessTokensLifetime_ShouldBeTheOneTheE2ESuiteWaitsOut()
+    {
+        const string Key = "Auth:AccessTokenLifetime";
+        await using var builder = await DistributedApplicationTestingBuilder.CreateAsync<Projects.TurnBasedGame_AppHost>();
+        var identity = builder.Resources.OfType<ProjectResource>().Single(r => r.Name == "identity");
+        var local = (await EnvironmentOf(identity)).GetValueOrDefault(Key.Replace(":", "__", StringComparison.Ordinal));
+        var released = new ConfigurationBuilder().AddJsonFile(DeployFile("environment", "identity.json")).Build()[Key];
+
+        // The suite waits a token out by its own constant: a token living longer would still be valid after the wait, and
+        // a refresh that never happened would pass for one that did.
+        var mismatches = new List<string>();
+        foreach (var (stack, value) in new[] { ("the local stack", local), ("the release on localhost", released) })
+        {
+            if (!TimeSpan.TryParse(value, CultureInfo.InvariantCulture, out var lifetime)
+                || lifetime != TestConfig.AccessTokenLifetime)
+            {
+                mismatches.Add($"{stack} gives {Key} {value ?? "nothing"}, the E2E suite waits out {TestConfig.AccessTokenLifetime}");
             }
         }
 
