@@ -19,6 +19,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   names the page's operations and the tests that hold it; its journey through both apps comes with the E2E suite.
 - **The scenario catalog serves the password reset by the Identity Service's pages** (`/forgot-password`,
   `/forgot-password/sent`, `/reset-password`): the step names their operations and the tests that hold them.
+- **The scenario catalog has the e-mail change** (`/account/email`, `/account/email/confirm` of the Identity Service), a
+  step of its own naming their operations, its event and the tests that hold it; its journey comes with the E2E suite.
 
 ## [0.4.0] - 2026-11-29
 
