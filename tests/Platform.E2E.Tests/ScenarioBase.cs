@@ -11,7 +11,8 @@ namespace TurnBasedGame.Platform.E2E.Tests;
 /// </summary>
 public abstract class ScenarioBase
 {
-    private const string Password = "Password123";
+    /// <summary>The password of every account a scenario makes, and of the local owner (the stack's own, throwaway).</summary>
+    private const string Password = "local-dev-passphrase";
     private const string OwnerEmail = "owner@test.com";
     private static readonly TimeSpan AsyncOutcomeTimeout = TimeSpan.FromSeconds(30);
 

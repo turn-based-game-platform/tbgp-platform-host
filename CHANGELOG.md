@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **The local owner's password is 16 characters and more,** as the Identity Service now requires (`Owner__Password`,
+  `local-dev-passphrase`); the E2E suite signs its players and the owner in with it.
+
 ## [0.4.0] - 2026-11-29
 
 The local stack and the E2E suite that check the platform's release 0.4.3.
