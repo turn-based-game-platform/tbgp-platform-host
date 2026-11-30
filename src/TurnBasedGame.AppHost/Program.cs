@@ -90,7 +90,6 @@ var identity = WithSeq(builder.AddProject<Projects.IdentityService_Api>("identit
     .WithEnvironment("Resend__ApiKey", "stub-resend-api-key")
     .WithEnvironment("Resend__SenderName", "Platform")
     .WithEnvironment("Resend__SenderEmail", "noreply@stub.invalid")
-    .WithEnvironment("Resend__ConfirmationTemplateId", "email-confirmation")
     // The brand on its pages: a neutral name; a deployment's own comes from its secrets.
     .WithEnvironment("Branding__Name", "Turn-Based Game Platform")
     // The local stack's owner, throwaway credentials like the rest of this file: the E2E suite makes its admins through it.
