@@ -29,6 +29,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the registration and of the e-mail change name it and its tests.
 - **The scenario catalog has the owner's recovery of an account** (OWN-03): the Identity Service's command on the server
   gives an account back to whoever lost both its mailbox and its password — no route serves it.
+- **The scenario catalog has the way back of an e-mail change** (AUTH-17, the Identity Service's `/restore-email`): the
+  previous address takes the account back by the change notice's link, with a new password — the step names its
+  operations, its event and the tests that hold it.
 
 ## [0.4.0] - 2026-11-29
 
