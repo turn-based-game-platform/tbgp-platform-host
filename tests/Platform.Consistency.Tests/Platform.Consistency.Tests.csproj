@@ -45,6 +45,9 @@
     <None Include="$(SharedChecksPackageBuild)/Platform.Shared.Build.globalconfig" Link="SharedChecks/Package/Platform.Shared.Build.globalconfig" CopyToOutputDirectory="PreserveNewest" />
     <None Include="$(SharedChecksPackageBuild)/Platform.Shared.Build.Tests.globalconfig" Link="SharedChecks/Package/Platform.Shared.Build.Tests.globalconfig" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\Platform.E2E.Tests\SharedChecks\*" LinkBase="SharedChecks/E2E" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The passkey authenticator: the Identity Service's tests' own and the E2E suite's copy, for AuthenticatorSyncTests. -->
+    <None Include="..\..\..\tbgp-identity-service\tests\IdentityService.Integration.Tests\SoftwareAuthenticator.cs" Link="Authenticators/Identity/SoftwareAuthenticator.cs" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\Platform.E2E.Tests\SoftwareAuthenticator.cs" Link="Authenticators/E2E/SoftwareAuthenticator.cs" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>
