@@ -77,7 +77,7 @@ var resendStub = builder.AddWireMock("resend-stub", port: 5400)
 // What a deployment's environment file gives the Identity Service, here as environment variables under the same keys:
 // the database and Redis as connection strings, the broker, the object storage, the email provider's stub, Seq, the
 // local owner and, once the player app exists below, its address; its appsettings.json holds none of it.
-var identity = WithSeq(builder.AddProject<Projects.IdentityService_Api>("identity"))
+var identity = WithProcessEnvironment(builder.AddProject<Projects.IdentityService_Api>("identity"))
     .WithReference(identityDb, "Default")
     .WithReference(redis)
     .WithEnvironment("RabbitMQ__Host", rabbitmq)
@@ -109,15 +109,19 @@ var identity = WithSeq(builder.AddProject<Projects.IdentityService_Api>("identit
     .WaitFor(storage)
     .WaitFor(resendStub);
 
-// The Seq sink a deployment's environment file names: its name and its address.
-IResourceBuilder<ProjectResource> WithSeq(IResourceBuilder<ProjectResource> process) => process
+// What a deployment's environment file gives every process: the Seq sink — its name and its address — and what the
+// process shows a developer, the API document and an exception's stack in its error answer — on here, the local stack
+// being a developer's (a deployment leaves both off).
+IResourceBuilder<ProjectResource> WithProcessEnvironment(IResourceBuilder<ProjectResource> process) => process
     .WithEnvironment("Serilog__WriteTo__Seq__Name", "Seq")
-    .WithEnvironment("Serilog__WriteTo__Seq__Args__serverUrl", seq.GetEndpoint("ingest"));
+    .WithEnvironment("Serilog__WriteTo__Seq__Args__serverUrl", seq.GetEndpoint("ingest"))
+    .WithEnvironment("Diagnostics__ApiDocument", "true")
+    .WithEnvironment("Diagnostics__StackTraces", "true");
 
 // What a deployment's environment file gives chat, game and notification, here as environment variables under the same
-// keys: the broker (its connection string, credentials included), the identity provider and Seq. Their appsettings.json
-// holds none of it; the database and Redis come from WithReference as connection strings.
-IResourceBuilder<ProjectResource> WithServiceEnvironment(IResourceBuilder<ProjectResource> service) => WithSeq(service)
+// keys: the broker (its connection string, credentials included), the identity provider and what every process gets.
+// Their appsettings.json holds none of it; the database and Redis come from WithReference as connection strings.
+IResourceBuilder<ProjectResource> WithServiceEnvironment(IResourceBuilder<ProjectResource> service) => WithProcessEnvironment(service)
     .WithEnvironment("RabbitMQ__Host", rabbitmq)
     .WithEnvironment("Auth__Authority", identity.GetEndpoint("http"));
 
@@ -150,10 +154,10 @@ const string LocalClientSecret = "dev-secret-change-me";
 // What a deployment's environment file gives a BFF, here as environment variables under the same keys: the services
 // behind it, the identity provider, its client secret, its own public address (where the identity provider sends the
 // browser back after a sign-in and after the Identity Service ended its sign-in, built from its own endpoint), the
-// broker (the Identity Service's events that end an account's sessions) and Seq. Its appsettings.json holds none of it; Redis comes
-// from WithReference as a connection string. And what the platform's release gives it: the platform's version — none
-// here, the local stack is no release.
-IResourceBuilder<ProjectResource> WithBffEnvironment(IResourceBuilder<ProjectResource> bff) => WithSeq(bff)
+// broker (the Identity Service's events that end an account's sessions) and what every process gets. Its appsettings.json
+// holds none of it; Redis comes from WithReference as a connection string. And what the platform's release gives it: the
+// platform's version — none here, the local stack is no release.
+IResourceBuilder<ProjectResource> WithBffEnvironment(IResourceBuilder<ProjectResource> bff) => WithProcessEnvironment(bff)
     .WithEnvironment("Bff__IdentityUrl", identity.GetEndpoint("http"))
     .WithEnvironment("Bff__ChatUrl", chat.GetEndpoint("http"))
     .WithEnvironment("Bff__GameUrl", game.GetEndpoint("http"))
