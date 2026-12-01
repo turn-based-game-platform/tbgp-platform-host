@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   step of its own naming their operations, its event and the tests that hold it; its journey comes with the E2E suite.
 - **The scenario catalog has the passkeys of an account** (the Identity Service's security page): adding one and removing
   one, each by an emailed link — steps of their own, naming their operations, the event of a removal and their tests.
+- **The scenario catalog has the sign-in with a passkey**, a step of its own on the Identity Service's sign-in page.
 
 ## [0.4.0] - 2026-11-29
 
