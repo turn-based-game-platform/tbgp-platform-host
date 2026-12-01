@@ -24,6 +24,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The scenario catalog has the passkeys of an account** (the Identity Service's security page): adding one and removing
   one, each by an emailed link — steps of their own, naming their operations, the event of a removal and their tests.
 - **The scenario catalog has the sign-in with a passkey**, a step of its own on the Identity Service's sign-in page.
+- **The scenario catalog says what a taken address gets:** registering with an address another account holds, or
+  changing one's own address to it, is answered as for a free one, and the holder is told someone tried — the steps of
+  the registration and of the e-mail change name it and its tests.
 
 ## [0.4.0] - 2026-11-29
 
