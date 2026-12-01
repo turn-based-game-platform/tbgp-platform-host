@@ -39,9 +39,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the API), and a step names one by a path its `PageLinks` maps.
 - **The scenario catalog names the lockout of an account on a network** — the sign-in, the password change and the
   e-mail change, and the tests that hold it.
+- **The E2E suite signs in to the admin app with a passkey,** the only sign-in it takes now: a scenario's admin adds a
+  key by the emailed link and signs in with it; the local owner's key is the stack's own — derived from a fixed phrase,
+  the same in every run — added by the emailed link on a stack whose owner holds none. A player's own key is refused by
+  the admin app until the owner gives the right, and again once it is taken back; a sign-out ends the Identity Service's
+  own sign-in, read from its account page, and the admin app asks for a sign-in made anew even while that one lives. Any
+  link of the Identity Service's emails is read from the stub's journal by its page. The scenario catalog follows: the
+  admin app's sign-in by a passkey, adding a key and signing in with one done, a new journey.
 
 ### Added
 
+- **An admin signing in to the admin app with the password is refused** (`AccessScenarioTests`), the app told why: the
+  sign-in page offers the key alone, and the password posted to it all the same opens no admin app.
 - **The E2E suite has a passkey's device:** a copy of the Identity Service's software authenticator — a new key, or one
   kept from one run to the next that counts no signature — which the consistency checks hold equal to the service's
   (`AuthenticatorSyncTests`).

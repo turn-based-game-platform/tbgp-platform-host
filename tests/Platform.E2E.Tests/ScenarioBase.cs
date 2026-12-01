@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Security.Cryptography;
 using FluentAssertions;
 using NUnit.Framework;
 
@@ -14,7 +15,24 @@ public abstract class ScenarioBase
     /// <summary>The password of every account a scenario makes, and of the local owner (the stack's own, throwaway).</summary>
     private const string Password = "local-dev-passphrase";
     private const string OwnerEmail = "owner@test.com";
+
+    /// <summary>Where the admin app sends a browser whose sign-in the Identity Service refused the admin scope.</summary>
+    private const string SignInDenied = "/?signInError=Bff.SignInDenied";
+
     private static readonly TimeSpan AsyncOutcomeTimeout = TimeSpan.FromSeconds(30);
+
+    /// <summary>
+    /// The local owner's passkey: the stack's own, as throwaway as its password, and the same in every run — an account with
+    /// admin rights changes its keys only signed in with one of them, so a key made anew each run could not follow the
+    /// first. It counts no signature (the count is kept nowhere between runs).
+    /// </summary>
+    private static readonly SoftwareAuthenticator OwnerDevice = LocalOwnerDevice();
+
+    /// <summary>The local owner's account id, read once a run — its passkey added then, if the owner held none.</summary>
+    private static Guid? _ownerId;
+
+    /// <summary>The passkeys of this test's accounts, by address: the admin app takes a sign-in with a key alone.</summary>
+    private readonly Dictionary<string, Passkey> _passkeys = [];
 
     protected ApiClient Identity { get; private set; } = null!;
     protected ApiClient UserBff { get; private set; } = null!;
@@ -38,6 +56,12 @@ public abstract class ScenarioBase
         Identity.Dispose();
         UserBff.Dispose();
         AdminBff.Dispose();
+        foreach (var passkey in _passkeys.Values)
+        {
+            passkey.Device.Dispose();
+        }
+
+        _passkeys.Clear();
     }
 
     /// <summary>
@@ -47,18 +71,43 @@ public abstract class ScenarioBase
     protected Task<Guid> RegisterPlayerAsync(string email, string nickname) =>
         Auth.RegisterAndConfirmAsync(Identity, email, Password, $"{nickname}-{RunId}");
 
+    /// <summary>Gives an account of this test a passkey, by the emailed link; the device is kept for its sign-ins.</summary>
+    protected async Task AddPasskeyAsync(string email, Guid accountId)
+    {
+        var device = new SoftwareAuthenticator();
+        _passkeys.Add(email, new Passkey(device, accountId));
+        await Auth.EnsurePasskeyAsync(Identity, email, Password, device);
+    }
+
     protected Task<BffClient> LoginAsync(string email) => Auth.LoginThroughBffAsync(UserBff, email, Password);
 
-    protected Task<BffClient> LoginAdminAsync(string email) => Auth.LoginThroughBffAsync(AdminBff, email, Password);
+    /// <summary>A sign-in to the admin app with the account's passkey — the only sign-in the admin app takes.</summary>
+    protected Task<BffClient> LoginAdminAsync(string email) =>
+        _passkeys.TryGetValue(email, out var passkey)
+            ? Auth.LoginThroughBffWithPasskeyAsync(AdminBff, passkey.Device, passkey.AccountId)
+            : throw new InvalidOperationException($"{email} holds no passkey of this test: the admin app takes a sign-in with one alone.");
 
-    protected Task<BffClient> LoginOwnerAsync() => LoginAdminAsync(OwnerEmail);
+    /// <summary>A sign-in to the admin app with the password, which its sign-in page does not offer: the page bypassed.</summary>
+    protected Task<BffClient> LoginAdminWithThePasswordAsync(string email) => Auth.LoginThroughBffAsync(AdminBff, email, Password);
 
-    /// <summary>Whether a sign-in through this BFF ends in a session that answers <paramref name="probePath"/>.</summary>
-    protected static async Task<bool> CanSignInAsync(ApiClient bff, string email, string probePath)
+    /// <summary>A sign-in of the local owner to the admin app with its key — added first, once a run, if the owner holds none.</summary>
+    protected async Task<BffClient> LoginOwnerAsync()
+    {
+        if (_ownerId is not { } ownerId)
+        {
+            await Auth.EnsurePasskeyAsync(Identity, OwnerEmail, Password, OwnerDevice);
+            _ownerId = ownerId = await PlayerIdAsync(OwnerEmail);
+        }
+
+        return await Auth.LoginThroughBffWithPasskeyAsync(AdminBff, OwnerDevice, ownerId);
+    }
+
+    /// <summary>Whether a sign-in to the player app ends in a session that answers <paramref name="probePath"/>.</summary>
+    protected async Task<bool> CanSignInAsync(string email, string probePath)
     {
         try
         {
-            using var client = await Auth.LoginThroughBffAsync(bff, email, Password);
+            using var client = await LoginAsync(email);
             return (await client.GetAsync(probePath)).IsSuccessStatusCode;
         }
         catch (InvalidOperationException)
@@ -66,6 +115,13 @@ public abstract class ScenarioBase
             return false;
         }
     }
+
+    /// <summary>
+    /// A sign-in the admin app refuses: the Identity Service denied the admin scope, and the BFF names it, so the app can say
+    /// so in its own words — not a bare error page, and not /login again, which would go straight back.
+    /// </summary>
+    protected static async Task ShouldBeDeniedAsync(Func<Task<BffClient>> signIn) =>
+        (await FluentActions.Awaiting(signIn).Should().ThrowAsync<SignInNotCompletedException>()).Which.Landing.Should().Be(SignInDenied);
 
     /// <summary>
     /// A player's id as their own profile names it — their account's, the one id the admins' and the owner's routes take
@@ -77,15 +133,15 @@ public abstract class ScenarioBase
         return (await ReadOkAsync<Profile>(await player.GetAsync("/api/players/me"))).Id;
     }
 
-    /// <summary>Registers a player and has the owner make them an admin; returns their address.</summary>
+    /// <summary>Registers a player with a passkey and has the owner make them an admin; returns their address.</summary>
     protected async Task<string> RegisterAdminAsync(string name)
     {
         var email = $"{name}-{RunId}@test.com";
-        await RegisterPlayerAsync(email, name);
-        var playerId = await PlayerIdAsync(email);
+        var accountId = await RegisterPlayerAsync(email, name);
+        await AddPasskeyAsync(email, accountId);
 
         using var owner = await LoginOwnerAsync();
-        await EnsureOkAsync(await owner.PostAsync($"/api/admin/accounts/{playerId}/grant-admin", null));
+        await EnsureOkAsync(await owner.PostAsync($"/api/admin/accounts/{accountId}/grant-admin", null));
         return email;
     }
 
@@ -158,6 +214,17 @@ public abstract class ScenarioBase
         throw new TimeoutException($"Timed out waiting for {what}.");
     }
 
+    /// <summary>The local owner's device: its P-256 key derived from a fixed phrase — the runtime computes the public point.</summary>
+    private static SoftwareAuthenticator LocalOwnerDevice()
+    {
+        using var key = ECDsa.Create(new ECParameters
+        {
+            Curve = ECCurve.NamedCurves.nistP256,
+            D = SHA256.HashData("the local owner's passkey"u8)
+        });
+        return new SoftwareAuthenticator(key.ExportPkcs8PrivateKey(), SHA256.HashData("the local owner's passkey id"u8)[..16]);
+    }
+
     protected sealed record Page<T>(List<T> Items);
 
     protected sealed record SessionView(Guid Id, string Status, Guid? CurrentTurnParticipantId, int CurrentStepNumber, string? EndKind);
@@ -167,4 +234,7 @@ public abstract class ScenarioBase
     private sealed record ConversationCreated(Guid ConversationId);
 
     private sealed record InviteCreated(Guid InviteId);
+
+    /// <summary>An account's passkey: the device that keeps it, and the account it was made for.</summary>
+    private sealed record Passkey(SoftwareAuthenticator Device, Guid AccountId);
 }
