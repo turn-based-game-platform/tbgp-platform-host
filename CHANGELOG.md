@@ -32,6 +32,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The scenario catalog has the way back of an e-mail change** (AUTH-17, the Identity Service's `/restore-email`): the
   previous address takes the account back by the change notice's link, with a new password — the step names its
   operations, its event and the tests that hold it.
+- **The local stack shows a developer the API documents and the stacks:** the processes decide both by setting, no longer
+  by their environment's name, and the AppHost gives each `Diagnostics__ApiDocument` and `Diagnostics__StackTraces`
+  (`true`); the platform's release leaves both off.
+- **The scenario matrix holds the Identity Service's account pages to its code:** they left its API document (forms, not
+  the API), and a step names one by a path its `PageLinks` maps.
+- **The scenario catalog names the lockout of an account on a network** — the sign-in, the password change and the
+  e-mail change, and the tests that hold it.
+
+### Dependencies
+
+- Bumped `Platform.Shared.Build` to **1.34.0** (the AppHost and the consistency checks); the E2E suite's copy of its rules
+  stays as it is — the package's rules did not change.
 
 ## [0.4.0] - 2026-11-29
 
