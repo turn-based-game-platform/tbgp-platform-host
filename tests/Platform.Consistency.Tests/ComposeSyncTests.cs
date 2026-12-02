@@ -204,6 +204,44 @@ public sealed class ComposeSyncTests
         mismatches.ShouldBeNone();
     }
 
+    // Garage reads its settings from a file, which no environment holds: the release's file is the local stack's, all but
+    // the RPC secret — a credential, the local one in the file, a deployment's in its environment file.
+    [Test]
+    public async Task TheReleasesObjectStorage_ShouldRunWithTheLocalStacksSettings()
+    {
+        await using var builder = await DistributedApplicationTestingBuilder.CreateAsync<Projects.TurnBasedGame_AppHost>();
+        var mounted = builder.Resources.Single(r => r.Name == "storage").Annotations.OfType<ContainerMountAnnotation>()
+            .Single(mount => mount.Target == "/etc/garage.toml");
+        var local = GarageSettings(mounted.Source!);
+        var released = GarageSettings(DeployFile("config", "garage", "garage.toml"));
+        local.Remove("rpc_secret").Should().BeTrue("the local stack's file holds its throwaway RPC secret");
+
+        local.Keys.Union(released.Keys)
+            .Where(key => local.GetValueOrDefault(key) != released.GetValueOrDefault(key))
+            .Select(key => $"{key}: the local stack {local.GetValueOrDefault(key) ?? "nothing"}, the release {released.GetValueOrDefault(key) ?? "nothing"}")
+            .ShouldBeNone();
+    }
+
+    // A Garage file's settings by their section ("s3_api.s3_region"): a "key = value" a line, comments aside.
+    private static Dictionary<string, string> GarageSettings(string file)
+    {
+        var settings = new Dictionary<string, string>();
+        var section = string.Empty;
+        foreach (var line in File.ReadLines(file).Select(line => line.Trim()).Where(line => line.Length > 0 && !line.StartsWith('#')))
+        {
+            if (line.StartsWith('['))
+            {
+                section = $"{line.Trim('[', ']')}.";
+                continue;
+            }
+
+            var separator = line.IndexOf('=', StringComparison.Ordinal);
+            settings[section + line[..separator].Trim()] = line[(separator + 1)..].Trim();
+        }
+
+        return settings;
+    }
+
     // The environment the AppHost gives a resource, as it would publish it: the values that are addresses of other
     // resources stay expressions ("{postgres-password.value}"), so nothing has to run.
     private static async Task<Dictionary<string, string>> EnvironmentOf(IResource resource)
