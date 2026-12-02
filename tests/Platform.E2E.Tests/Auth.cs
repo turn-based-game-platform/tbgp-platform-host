@@ -22,7 +22,6 @@ public sealed class SignInNotCompletedException(string landing)
 ///     that carries the BFF session cookie. This is the only way to call proxied endpoints, since the BFF propagates the
 ///     token from its Redis session (not from a client-supplied Bearer header).
 ///   - LoginThroughBffWithPasskeyAsync: the same with a passkey — the only sign-in the admin app takes.
-///   - EnsurePasskeyAsync: a passkey added to an account by the emailed link, as a person adds one.
 ///   - SignInAsync, SignInWithPasskeyAsync, AuthorizeAsync, SignOutAsync: the steps of a sign-in and a sign-out on a client
 ///     of one's own, for what happens at each step and where it leads.
 /// </summary>
@@ -36,9 +35,6 @@ public static class Auth
     private const string PasskeySignInPath = "/login/passkey";
     private const string ConfirmEmailPath = "/confirm-email";
     private const string SecurityPagePath = "/account/security";
-    private const string AskToAddPasskeyPath = "/account/security/passkeys/ask-to-add";
-    private const string PasskeyCreationOptionsPath = "/account/security/passkeys/creation-options";
-    private const string AddPasskeyPath = "/account/security/passkeys/add";
     private const string SignInCallbackPath = "/signin-oidc";
     private const string EndSessionPath = "/connect/endsession";
     private const string SignOutCallbackPath = "/signout-callback-oidc";
@@ -141,11 +137,10 @@ public static class Auth
     public static async Task<string> SignInAsync(BffClient client, string email, string password)
     {
         var signInPage = await SignInPageAsync(client);
-        var antiforgery = await AntiforgeryOfAsync(client, signInPage);
 
         // POST Identity /login (credentials + anti-forgery) → 302 back to authorize. The returnUrl must be echoed back (it is
         // the original authorize request, a local path), otherwise the login endpoint redirects to the app instead.
-        var signedIn = await PostFormAsync(client, new Uri(signInPage, SignInPagePath), antiforgery,
+        var signedIn = await PageForms.SubmitAsync(client, signInPage, SignInPagePath,
             ("email", email), ("password", password), ("returnUrl", ReturnUrlOf(signInPage)));
 
         // A refused sign-in (bad credentials, unconfirmed email, banned) answers the page again with a 400.
@@ -166,16 +161,16 @@ public static class Auth
     public static async Task<string> SignInWithPasskeyAsync(BffClient client, SoftwareAuthenticator device, Guid accountId)
     {
         var signInPage = await SignInPageAsync(client);
-        var antiforgery = await AntiforgeryOfAsync(client, signInPage);
+        var antiforgery = await PageForms.AntiforgeryOfAsync(client, signInPage);
 
-        var options = await PostFormAsync(client, new Uri(signInPage, PasskeyRequestOptionsPath), antiforgery);
+        var options = await PageForms.PostAsync(client, new Uri(signInPage, PasskeyRequestOptionsPath), antiforgery);
         if (options.StatusCode != HttpStatusCode.OK)
         {
             throw new InvalidOperationException($"The passkey's request options failed: {(int)options.StatusCode}");
         }
 
-        var credential = device.Get(await options.Content.ReadAsStringAsync(), OriginOf(signInPage), accountId);
-        var signedIn = await PostFormAsync(client, new Uri(signInPage, PasskeySignInPath), antiforgery,
+        var credential = device.Get(await options.Content.ReadAsStringAsync(), PageForms.OriginOf(signInPage), accountId);
+        var signedIn = await PageForms.PostAsync(client, new Uri(signInPage, PasskeySignInPath), antiforgery,
             ("credentialJson", credential), ("returnUrl", ReturnUrlOf(signInPage)));
 
         // A refused key (unknown, banned or closed account) answers the page again with a 400.
@@ -185,58 +180,6 @@ public static class Auth
         }
 
         return await FinishSignInAsync(client, signInPage, signedIn);
-    }
-
-    /// <summary>
-    /// Makes sure the account holds <paramref name="device"/>'s key, as a person adds one in a browser of their own: signed in
-    /// at the Identity Service with the password, its security page — which names the account's keys — asks for a link, the
-    /// emailed link's page fetches the options, the device makes the key and the page posts it; nothing more when the page
-    /// names the key already.
-    /// </summary>
-    public static async Task EnsurePasskeyAsync(ApiClient identity, string email, string password, SoftwareAuthenticator device)
-    {
-        using var browser = new HttpClient(TestHttp.Handler()) { BaseAddress = new Uri(identity.BaseUrl + "/") };
-        var signInPage = new Uri(browser.BaseAddress, SignInPagePath);
-        var signedIn = await PostFormAsync(browser, signInPage, await AntiforgeryOfAsync(browser, signInPage),
-            ("email", email), ("password", password));
-        if (signedIn.StatusCode != HttpStatusCode.Redirect)
-        {
-            throw new InvalidOperationException($"Identity login failed: {(int)signedIn.StatusCode}");
-        }
-
-        var securityPage = await browser.GetStringAsync(SecurityPagePath);
-        if (securityPage.Contains($"value=\"{device.Id}\"", StringComparison.Ordinal))
-        {
-            return;
-        }
-
-        var earlier = await EmailProviderStub.LinksAsync(email, AddPasskeyPath);
-        var asked = await PostFormAsync(browser, new Uri(browser.BaseAddress, AskToAddPasskeyPath),
-            Pkce.ExtractAntiforgeryToken(securityPage));
-        if (asked.StatusCode != HttpStatusCode.Redirect)
-        {
-            // An account with admin rights that holds a key changes its keys only signed in with one of them: the page says
-            // so, and the local owner's first key must be this suite's.
-            throw new InvalidOperationException(
-                $"The Identity Service sent {email} no link to add a passkey: {(int)asked.StatusCode} {await asked.Content.ReadAsStringAsync()}");
-        }
-
-        var link = new Uri(await EmailProviderStub.ReadLinkAsync(email, AddPasskeyPath, earlier));
-        var token = System.Web.HttpUtility.ParseQueryString(link.Query)["token"]!;
-        var antiforgery = await AntiforgeryOfAsync(browser, link);
-        var options = await PostFormAsync(browser, new Uri(link, PasskeyCreationOptionsPath), antiforgery, ("token", token));
-        if (options.StatusCode != HttpStatusCode.OK)
-        {
-            throw new InvalidOperationException($"The new passkey's options failed: {(int)options.StatusCode}");
-        }
-
-        var credential = device.Create(await options.Content.ReadAsStringAsync(), OriginOf(link));
-        var added = await PostFormAsync(browser, new Uri(link, AddPasskeyPath), antiforgery,
-            ("token", token), ("credentialJson", credential));
-        if (added.StatusCode != HttpStatusCode.Redirect)
-        {
-            throw new InvalidOperationException($"The passkey was not added: {(int)added.StatusCode} {await added.Content.ReadAsStringAsync()}");
-        }
     }
 
     /// <summary>
@@ -315,30 +258,6 @@ public static class Auth
 
         return signin.Headers.Location!.OriginalString;
     }
-
-    /// <summary>A page's anti-forgery token: opening the page sets the cookie its forms are checked against.</summary>
-    private static async Task<string> AntiforgeryOfAsync(HttpClient client, Uri page) =>
-        Pkce.ExtractAntiforgeryToken(await client.GetStringAsync(page));
-
-    /// <summary>
-    /// Posts a form of the Identity Service's pages as a browser does: with the page's anti-forgery token, naming the page's
-    /// origin — a passkey's ceremony is bound to it.
-    /// </summary>
-    private static async Task<HttpResponseMessage> PostFormAsync(
-        HttpClient client, Uri action, string antiforgery, params (string Name, string Value)[] fields)
-    {
-        using var post = new HttpRequestMessage(HttpMethod.Post, action)
-        {
-            Content = new FormUrlEncodedContent(fields
-                .Select(field => KeyValuePair.Create(field.Name, field.Value))
-                .Append(KeyValuePair.Create("__RequestVerificationToken", antiforgery))),
-            Headers = { { "Origin", OriginOf(action) } }
-        };
-        return await client.SendAsync(post);
-    }
-
-    /// <summary>A page's origin as a browser names it: its scheme, host and port.</summary>
-    private static string OriginOf(Uri page) => page.GetLeftPart(UriPartial.Authority);
 
     /// <summary>Where the sign-in page returns once the sign-in is made: the authorize request, a local path.</summary>
     private static string ReturnUrlOf(Uri signInPage) => System.Web.HttpUtility.ParseQueryString(signInPage.Query)["returnUrl"]!;

@@ -13,7 +13,11 @@ namespace TurnBasedGame.Platform.E2E.Tests;
 public abstract class ScenarioBase
 {
     /// <summary>The password of every account a scenario makes, and of the local owner (the stack's own, throwaway).</summary>
-    private const string Password = "local-dev-passphrase";
+    protected const string Password = "local-dev-passphrase";
+
+    /// <summary>The password a scenario changes an account's to.</summary>
+    protected const string NewPassword = "renewed-dev-passphrase";
+
     private const string OwnerEmail = "owner@test.com";
 
     /// <summary>Where the admin app sends a browser whose sign-in the Identity Service refused the admin scope.</summary>
@@ -72,14 +76,21 @@ public abstract class ScenarioBase
         Auth.RegisterAndConfirmAsync(Identity, email, Password, $"{nickname}-{RunId}");
 
     /// <summary>Gives an account of this test a passkey, by the emailed link; the device is kept for its sign-ins.</summary>
-    protected async Task AddPasskeyAsync(string email, Guid accountId)
+    protected async Task<SoftwareAuthenticator> AddPasskeyAsync(string email, Guid accountId)
     {
         var device = new SoftwareAuthenticator();
         _passkeys.Add(email, new Passkey(device, accountId));
-        await Auth.EnsurePasskeyAsync(Identity, email, Password, device);
+        using var browser = await SignInHereAsync(email);
+        await AccountPages.EnsurePasskeyAsync(browser, email, device);
+        return device;
     }
 
-    protected Task<BffClient> LoginAsync(string email) => Auth.LoginThroughBffAsync(UserBff, email, Password);
+    /// <summary>A browser of one's own signed in at the Identity Service, on its own sign-in page.</summary>
+    protected Task<HttpClient> SignInHereAsync(string email, string password = Password) =>
+        AccountPages.SignInHereAsync(Identity, email, password);
+
+    protected Task<BffClient> LoginAsync(string email, string password = Password) =>
+        Auth.LoginThroughBffAsync(UserBff, email, password);
 
     /// <summary>A sign-in to the admin app with the account's passkey — the only sign-in the admin app takes.</summary>
     protected Task<BffClient> LoginAdminAsync(string email) =>
@@ -95,7 +106,11 @@ public abstract class ScenarioBase
     {
         if (_ownerId is not { } ownerId)
         {
-            await Auth.EnsurePasskeyAsync(Identity, OwnerEmail, Password, OwnerDevice);
+            using (var browser = await SignInHereAsync(OwnerEmail))
+            {
+                await AccountPages.EnsurePasskeyAsync(browser, OwnerEmail, OwnerDevice);
+            }
+
             _ownerId = ownerId = await PlayerIdAsync(OwnerEmail);
         }
 
@@ -103,11 +118,11 @@ public abstract class ScenarioBase
     }
 
     /// <summary>Whether a sign-in to the player app ends in a session that answers <paramref name="probePath"/>.</summary>
-    protected async Task<bool> CanSignInAsync(string email, string probePath)
+    protected async Task<bool> CanSignInAsync(string email, string probePath, string password = Password)
     {
         try
         {
-            using var client = await LoginAsync(email);
+            using var client = await LoginAsync(email, password);
             return (await client.GetAsync(probePath)).IsSuccessStatusCode;
         }
         catch (InvalidOperationException)
