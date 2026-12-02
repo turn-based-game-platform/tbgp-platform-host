@@ -34,7 +34,7 @@ var rabbitUser = builder.AddParameter("rabbitmq-user", "guest");
 var rabbitPassword = builder.AddParameter("rabbitmq-password", "guest");
 var rabbitmq = builder.AddRabbitMQ("rabbitmq", userName: rabbitUser, password: rabbitPassword, port: 5672)
     .WithImageTag("4.3-management")
-    .WithManagementPlugin()
+    .WithManagementPlugin(port: 15672)
     .WithDataVolume();
 
 // The object storage: Garage, S3-compatible, one node set up at start (its layout and the one access key, which may
