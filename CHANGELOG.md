@@ -7,6 +7,70 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-02
+
+The local stack and the E2E suite that check the platform's release 0.4.4.
+
+### Added
+
+- **What an account signs in with changed ends its sessions on the stack** (`AccountCredentialsScenarioTests`): the
+  password changed on the Identity Service's page — both apps' sessions end at once and the hub connection closes — or
+  reset by the emailed link, the e-mail address changed by the link sent to the new one and taken back by the notice to
+  the previous one, a passkey removed by its link; each time only what the account signs in with now opens the app. The
+  scenario catalog marks these steps done, with four journeys; the suite uses the account pages as a person does, each
+  form with its page's anti-forgery token and origin.
+- **An admin signing in to the admin app with the password is refused** (`AccessScenarioTests`), the app told why: the
+  sign-in page offers the key alone, and the password posted to it all the same opens no admin app.
+- **The E2E suite has a passkey's device:** a copy of the Identity Service's software authenticator — a new key, or one
+  kept from one run to the next that counts no signature — which the consistency checks hold equal to the service's
+  (`AuthenticatorSyncTests`).
+
+### Changed
+
+- **The Identity Service's email template is its own setting:** the AppHost no longer gives
+  `Resend__ConfirmationTemplateId`.
+- **The local owner's password is 16 characters and more,** as the Identity Service now requires (`Owner__Password`,
+  `local-dev-passphrase`); the E2E suite signs its players and the owner in with it.
+- **The scenario catalog names the new event** of the contracts package 1.3.0, `AccountCredentialsChangedEvent`, on the
+  steps that will publish it — changing a password and resetting a forgotten one (both still ahead).
+- **The scenario catalog serves the password change by the Identity Service's page** (`/account/password`): the step
+  names the page's operations and the tests that hold it; its journey through both apps comes with the E2E suite.
+- **The scenario catalog serves the password reset by the Identity Service's pages** (`/forgot-password`,
+  `/forgot-password/sent`, `/reset-password`): the step names their operations and the tests that hold them.
+- **The scenario catalog has the e-mail change** (`/account/email`, `/account/email/confirm` of the Identity Service), a
+  step of its own naming their operations, its event and the tests that hold it; its journey comes with the E2E suite.
+- **The scenario catalog has the passkeys of an account** (the Identity Service's security page): adding one and removing
+  one, each by an emailed link — steps of their own, naming their operations, the event of a removal and their tests.
+- **The scenario catalog has the sign-in with a passkey**, a step of its own on the Identity Service's sign-in page.
+- **The scenario catalog says what a taken address gets:** registering with an address another account holds, or
+  changing one's own address to it, is answered as for a free one, and the holder is told someone tried — the steps of
+  the registration and of the e-mail change name it and its tests.
+- **The scenario catalog has the owner's recovery of an account** (OWN-03): the Identity Service's command on the server
+  gives an account back to whoever lost both its mailbox and its password — no route serves it; the step is done, held
+  by the Identity Service's own tests.
+- **The scenario catalog has the way back of an e-mail change** (AUTH-17, the Identity Service's `/restore-email`): the
+  previous address takes the account back by the change notice's link, with a new password — the step names its
+  operations, its event and the tests that hold it.
+- **The local stack shows a developer the API documents and the stacks:** the processes decide both by setting, no longer
+  by their environment's name, and the AppHost gives each `Diagnostics__ApiDocument` and `Diagnostics__StackTraces`
+  (`true`); the platform's release leaves both off.
+- **The scenario matrix holds the Identity Service's account pages to its code:** they left its API document (forms, not
+  the API), and a step names one by a path its `PageLinks` maps.
+- **The scenario catalog names the lockout of an account on a network** — the sign-in, the password change and the
+  e-mail change, and the tests that hold it.
+- **The E2E suite signs in to the admin app with a passkey,** the only sign-in it takes now: a scenario's admin adds a
+  key by the emailed link and signs in with it; the local owner's key is the stack's own — derived from a fixed phrase,
+  the same in every run — added by the emailed link on a stack whose owner holds none. A player's own key is refused by
+  the admin app until the owner gives the right, and again once it is taken back; a sign-out ends the Identity Service's
+  own sign-in, read from its account page, and the admin app asks for a sign-in made anew even while that one lives. Any
+  link of the Identity Service's emails is read from the stub's journal by its page. The scenario catalog follows: the
+  admin app's sign-in by a passkey, adding a key and signing in with one done, a new journey.
+
+### Dependencies
+
+- Bumped `Platform.Shared.Build` to **1.34.0** (the AppHost and the consistency checks); the E2E suite's copy of its rules
+  stays as it is — the package's rules did not change.
+
 ## [0.4.0] - 2026-11-29
 
 The local stack and the E2E suite that check the platform's release 0.4.3.

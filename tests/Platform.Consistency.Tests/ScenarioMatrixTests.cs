@@ -5,6 +5,7 @@ using NUnit.Framework;
 using NUnit.Framework.Interfaces;
 using Platform.Shared.Contracts;
 using TurnBasedGame.Contracts.ChatService;
+using TurnBasedGame.IdentityService.Api.Pages;
 using TurnBasedGame.NotificationService.Api.Hubs;
 using TurnBasedGame.Platform.E2E.Tests;
 
@@ -12,7 +13,8 @@ namespace TurnBasedGame.Platform.Consistency.Tests;
 
 /// <summary>
 /// The scenario catalog against the running platform, both ways: every operation of a process's OpenAPI document is
-/// served in some step, and a step that is done names only operations that exist; every push and every integration
+/// served in some step, and a step that is done names only operations that exist (the Identity Service's account pages,
+/// outside its document, by the paths it maps them on); every push and every integration
 /// event of the code appears in a step, and a step names only real ones; a journey names a real E2E test and real steps.
 /// What a proxy forwards is not read here: the BFFs' documents hold only their own endpoints, and the E2E journeys prove
 /// the forwarding.
@@ -36,6 +38,16 @@ public sealed class ScenarioMatrixTests
     // the endpoint routing), a BFF's return from the identity provider's end of a sign-in (a request delegate that
     // answers by itself, which no document describes) and the SignalR hub (a WebSocket, not an operation).
     private static readonly string[] OutsideDocuments = ["/connect/", "/signout-callback-oidc", "/hubs/"];
+
+    // The Identity Service's account pages — forms a browser opens, not the API, so its document leaves them out: a step
+    // names one by the very path the service maps it on.
+    private static readonly HashSet<string> IdentityPages = typeof(PageLinks)
+        .GetFields(BindingFlags.Public | BindingFlags.Static)
+        .Where(field => field.IsLiteral)
+        .Select(field => field.GetRawConstantValue())
+        .OfType<string>()
+        .Where(path => path.StartsWith('/'))
+        .ToHashSet(StringComparer.Ordinal);
 
     private static readonly string[] Operations = ["get", "post", "put", "patch", "delete"];
 
@@ -82,6 +94,7 @@ public sealed class ScenarioMatrixTests
             .Where(a => a.Done)
             .SelectMany(a => a.ServedBy.Select(e => (a.Id, e)))
             .Where(x => Documented.ContainsKey(x.e.Service) && !OutsideDocuments.Any(x.e.Path.StartsWith))
+            .Where(x => !(x.e.Service == "identity" && IdentityPages.Contains(x.e.Path)))
             .Where(x => !documented.Contains(x.e))
             .Select(x => $"{x.Id}: {x.e}");
 
