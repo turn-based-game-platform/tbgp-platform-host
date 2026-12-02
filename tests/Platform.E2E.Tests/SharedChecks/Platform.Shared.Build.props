@@ -9,10 +9,9 @@
     <AnalysisLevel>latest-recommended</AnalysisLevel>
     <!-- The code-style rules (IDE*) run in the build too, not only in an editor. -->
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
-    <!-- The build reports an unnecessary using (IDE0005) only when it writes the documentation file. A missing XML
-         comment is no error: a comment is written where it states a fact the name and the types do not. -->
+    <!-- The build reports an unnecessary using (IDE0005) only when it writes the documentation file; a package carries
+         its public API's descriptions in it. Which project must describe its public API - the targets. -->
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <NoWarn>$(NoWarn);CS1591</NoWarn>
     <!-- A warning is an error, locally as in a pipeline: nothing is left "for later". -->
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
 
