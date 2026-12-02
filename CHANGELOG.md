@@ -28,7 +28,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   changing one's own address to it, is answered as for a free one, and the holder is told someone tried — the steps of
   the registration and of the e-mail change name it and its tests.
 - **The scenario catalog has the owner's recovery of an account** (OWN-03): the Identity Service's command on the server
-  gives an account back to whoever lost both its mailbox and its password — no route serves it.
+  gives an account back to whoever lost both its mailbox and its password — no route serves it; the step is done, held
+  by the Identity Service's own tests.
 - **The scenario catalog has the way back of an e-mail change** (AUTH-17, the Identity Service's `/restore-email`): the
   previous address takes the account back by the change notice's link, with a new password — the step names its
   operations, its event and the tests that hold it.
