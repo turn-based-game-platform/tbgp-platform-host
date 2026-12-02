@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-02
+
+The local stack and the E2E suite that check the platform's release 0.4.4.
+
+### Added
+
+- **What an account signs in with changed ends its sessions on the stack** (`AccountCredentialsScenarioTests`): the
+  password changed on the Identity Service's page — both apps' sessions end at once and the hub connection closes — or
+  reset by the emailed link, the e-mail address changed by the link sent to the new one and taken back by the notice to
+  the previous one, a passkey removed by its link; each time only what the account signs in with now opens the app. The
+  scenario catalog marks these steps done, with four journeys; the suite uses the account pages as a person does, each
+  form with its page's anti-forgery token and origin.
+- **An admin signing in to the admin app with the password is refused** (`AccessScenarioTests`), the app told why: the
+  sign-in page offers the key alone, and the password posted to it all the same opens no admin app.
+- **The E2E suite has a passkey's device:** a copy of the Identity Service's software authenticator — a new key, or one
+  kept from one run to the next that counts no signature — which the consistency checks hold equal to the service's
+  (`AuthenticatorSyncTests`).
+
 ### Changed
 
 - **The Identity Service's email template is its own setting:** the AppHost no longer gives
@@ -47,20 +65,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   own sign-in, read from its account page, and the admin app asks for a sign-in made anew even while that one lives. Any
   link of the Identity Service's emails is read from the stub's journal by its page. The scenario catalog follows: the
   admin app's sign-in by a passkey, adding a key and signing in with one done, a new journey.
-
-### Added
-
-- **What an account signs in with changed ends its sessions on the stack** (`AccountCredentialsScenarioTests`): the
-  password changed on the Identity Service's page — both apps' sessions end at once and the hub connection closes — or
-  reset by the emailed link, the e-mail address changed by the link sent to the new one and taken back by the notice to
-  the previous one, a passkey removed by its link; each time only what the account signs in with now opens the app. The
-  scenario catalog marks these steps done, with four journeys; the suite uses the account pages as a person does, each
-  form with its page's anti-forgery token and origin.
-- **An admin signing in to the admin app with the password is refused** (`AccessScenarioTests`), the app told why: the
-  sign-in page offers the key alone, and the password posted to it all the same opens no admin app.
-- **The E2E suite has a passkey's device:** a copy of the Identity Service's software authenticator — a new key, or one
-  kept from one run to the next that counts no signature — which the consistency checks hold equal to the service's
-  (`AuthenticatorSyncTests`).
 
 ### Dependencies
 
