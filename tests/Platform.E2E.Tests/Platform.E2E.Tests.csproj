@@ -29,4 +29,10 @@
     <PackageReference Include="Serilog.Sinks.Console" />
   </ItemGroup>
 
+  <!-- The passkey authenticator's CBOR (System.Formats.Cbor) comes with ASP.NET Core's shared framework, as in the Identity
+       Service's tests whose authenticator the suite copies (AuthenticatorSyncTests holds the copy equal). -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
 </Project>

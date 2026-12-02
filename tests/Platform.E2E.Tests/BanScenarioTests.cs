@@ -48,7 +48,7 @@ public sealed class BanScenarioTests : ScenarioBase
         await SessionEndedAsync(player, ProbePath);
 
         TestLog.Step(5, 5, "the banned player cannot sign in");
-        (await CanSignInAsync(UserBff, playerEmail, ProbePath)).Should().BeFalse();
+        (await CanSignInAsync(playerEmail, ProbePath)).Should().BeFalse();
     }
 
     [Test]
@@ -69,7 +69,7 @@ public sealed class BanScenarioTests : ScenarioBase
         await SessionEndedAsync(player, ProbePath);
 
         TestLog.Step(3, 3, "they cannot sign in any more");
-        (await CanSignInAsync(UserBff, playerEmail, ProbePath)).Should().BeFalse();
+        (await CanSignInAsync(playerEmail, ProbePath)).Should().BeFalse();
     }
 
     private sealed record BanPush(Guid PlayerId, string Reason);
