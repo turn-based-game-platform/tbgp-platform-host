@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **The release's object storage runs with the local stack's settings:** the consistency checks compare Garage's file
+  of the AppHost — the one it mounts — with the release's, key by key, all but the RPC secret (a credential: the local
+  one in the file, a deployment's in its environment file); a setting changed on one side alone was seen only when a
+  stack started.
+- **Every port of the local stack is pinned:** a check of the AppHost's model names any endpoint without a port of its
+  own.
+
+### Fixed
+
+- **RabbitMQ's management page is on 15672:** the AppHost gave it no host port, so Aspire chose one at every start, while
+  the documents named 15672.
+
+### Dependencies
+
+- **Platform.Shared.Build 1.36.0**, past 1.35.0: the E2E suite's copy of the shared checks taken anew — whether a project
+  must describe its public API is the checks' targets' rule now, which the suite does not import, so the suite, which
+  ships no package, turns that check off itself.
+
 ## [0.5.0] - 2026-12-02
 
 The local stack and the E2E suite that check the platform's release 0.4.4.
