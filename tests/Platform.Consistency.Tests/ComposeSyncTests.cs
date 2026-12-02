@@ -20,7 +20,6 @@ namespace TurnBasedGame.Platform.Consistency.Tests;
 [TestFixture]
 public sealed class ComposeSyncTests
 {
-    // The AppHost's resource and the compose file's service of each piece of infrastructure.
     private static readonly (string Resource, string Service)[] Infrastructure =
     [
         ("postgres", "postgres"),
@@ -53,7 +52,6 @@ public sealed class ComposeSyncTests
         ("admin-bff", "admin-bff", "admin-bff.json"),
     ];
 
-    // The keys only the release's environment holds, by their prefix, each with its reason.
     private static readonly (string Prefix, string Reason)[] ReleaseOnly =
     [
         ("ForwardedHeaders:", "the release's edge is the one proxy the processes trust; the local stack has none"),
@@ -242,7 +240,7 @@ public sealed class ComposeSyncTests
         return settings;
     }
 
-    // The environment the AppHost gives a resource, as it would publish it: the values that are addresses of other
+    // The environment the AppHost gives a resource, as it would publish it: the values taken from parameters and other
     // resources stay expressions ("{postgres-password.value}"), so nothing has to run.
     private static async Task<Dictionary<string, string>> EnvironmentOf(IResource resource)
     {
@@ -292,10 +290,8 @@ public sealed class ComposeSyncTests
         return (YamlMappingNode)yaml.Documents[0].RootNode;
     }
 
-    // The services of the compose file.
     private static YamlMappingNode ComposeServices() => (YamlMappingNode)ComposeFile()["services"];
 
-    // The compose file's mapping of what every .NET process shares.
     private const string SharedDotnetEnvironment = "x-dotnet-environment";
 
     private static YamlMappingNode Service(YamlMappingNode services, string name) =>

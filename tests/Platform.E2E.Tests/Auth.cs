@@ -16,14 +16,9 @@ public sealed class SignInNotCompletedException(string landing)
 }
 
 /// <summary>
-/// Auth helpers for the E2E suite, each driving the redirects as a browser follows them:
-///   - RegisterAndConfirmAsync: register on the Identity Service's page + open the link of the email it sent.
-///   - LoginThroughBffAsync: full BFF login with the password (Authorization Code + PKCE via the BFF), returning a client
-///     that carries the BFF session cookie. This is the only way to call proxied endpoints, since the BFF propagates the
-///     token from its Redis session (not from a client-supplied Bearer header).
-///   - LoginThroughBffWithPasskeyAsync: the same with a passkey — the only sign-in the admin app takes.
-///   - SignInAsync, SignInWithPasskeyAsync, AuthorizeAsync, SignOutAsync: the steps of a sign-in and a sign-out on a client
-///     of one's own, for what happens at each step and where it leads.
+/// The suite's registration, sign-ins and sign-outs, each redirect driven as a browser follows it. A BFF's proxied
+/// routes take the session cookie a sign-in leaves in a <see cref="BffClient"/>: the BFF sends the token from its Redis
+/// session, never one the client supplies.
 /// </summary>
 public static class Auth
 {

@@ -14,10 +14,9 @@ namespace TurnBasedGame.Platform.Consistency.Tests;
 /// <summary>
 /// The scenario catalog against the running platform, both ways: every operation of a process's OpenAPI document is
 /// served in some step, and a step that is done names only operations that exist (the Identity Service's account pages,
-/// outside its document, by the paths it maps them on); every push and every integration
-/// event of the code appears in a step, and a step names only real ones; a journey names a real E2E test and real steps.
-/// What a proxy forwards is not read here: the BFFs' documents hold only their own endpoints, and the E2E journeys prove
-/// the forwarding.
+/// outside its document, by the paths it maps them on); every push and every integration event of the code appears in a
+/// step, and a step names only real ones; a journey names a real E2E test and real steps. What a proxy forwards is not
+/// read here: the BFFs' documents hold only their own endpoints, and the E2E journeys prove the forwarding.
 /// </summary>
 [TestFixture]
 public sealed class ScenarioMatrixTests
@@ -35,8 +34,8 @@ public sealed class ScenarioMatrixTests
     };
 
     // Served outside any OpenAPI document: the OpenID Connect endpoints (the identity provider handles them ahead of
-    // the endpoint routing), a BFF's return from the identity provider's end of a sign-in (a request delegate that
-    // answers by itself, which no document describes) and the SignalR hub (a WebSocket, not an operation).
+    // the endpoint routing) and the SignalR hub (a WebSocket, not an operation). A BFF's return from the identity
+    // provider's end of a sign-in is listed too, though the BFF's own document describes it.
     private static readonly string[] OutsideDocuments = ["/connect/", "/signout-callback-oidc", "/hubs/"];
 
     // The Identity Service's account pages — forms a browser opens, not the API, so its document leaves them out: a step

@@ -6,8 +6,8 @@ using TurnBasedGame.Platform.E2E.Tests;
 namespace TurnBasedGame.Platform.Consistency.Tests;
 
 /// <summary>
-/// The local stack's ports are pinned: the documents name them, a person opens them and the data volumes outlive a
-/// restart. A port Aspire picks would be another one at every start. The AppHost's model is built, never started.
+/// The local stack's ports are pinned: the documents name them, a person opens them and the E2E suite falls back to
+/// them. A port Aspire picks would be another one at every start. The AppHost's model is built, never started.
 /// </summary>
 [TestFixture]
 public sealed class LocalStackPortsTests
