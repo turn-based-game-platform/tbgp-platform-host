@@ -5,7 +5,7 @@
   </picture>
 </p>
 
-# tbgp-platform-host
+# Platform Host
 
 Local development orchestrator for the Turn-Based Game Platform. Uses **.NET Aspire** to bring up the full stack — infrastructure containers (PostgreSQL, Redis, RabbitMQ, Garage — the object storage, Seq) and the email provider's stub (WireMock.Net — nothing is ever sent) plus all backend services and BFFs — with a single command.
 
@@ -75,11 +75,15 @@ released images — at the commit of this repository the release pins, so a new 
 
 ### The release against this stack
 
-`ComposeSyncTests` needs no stack: it builds the AppHost's model without starting it and holds the platform's compose release (`../tbgp-deploy`, checked out beside this repository) to it — the infrastructure's images at the same tags and with the same environment (the credentials aside: files there, throwaway variables here), and each process with the very keys the AppHost gives it, from its environment file and its variables in the compose file together, both ways (the values aside; none given by both; only the edge's trust, `ForwardedHeaders`, is the release's alone), every process with the shared .NET environment (Production, the processor count) — YAML's merge keys read as Compose reads them. It holds the access tokens' local lifetime, in the AppHost and in the release's environment on localhost, to the one the E2E suite waits out.
+`ComposeSyncTests` needs no stack: it builds the AppHost's model without starting it and holds the platform's compose release (`../tbgp-deploy`, checked out beside this repository) to it — the infrastructure's images at the same tags and with the same environment (the credentials aside: files there, throwaway variables here), and each process with the very keys the AppHost gives it, from its environment file and its variables in the compose file together, both ways (the values aside; none given by both; only the edge's trust, `ForwardedHeaders`, is the release's alone), every process with the shared .NET environment (Production, the processor count) — YAML's merge keys read as Compose reads them. It holds the access tokens' local lifetime, in the AppHost and in the release's environment on localhost, to the one the E2E suite waits out, and Garage's file — the one the AppHost mounts — to the release's, key by key (the RPC secret aside). `LocalStackPortsTests`, no stack needed either, holds every port of the local stack pinned.
 
 ```bash
-dotnet test tests/Platform.Consistency.Tests --filter "FullyQualifiedName~ComposeSyncTests"   # no stack
+dotnet test tests/Platform.Consistency.Tests --filter "FullyQualifiedName!~ScenarioMatrixTests"   # all but the matrix: no stack
 # the scenario matrix: build before the local stack starts — it builds the services, whose files the running stack holds
 dotnet build tests/Platform.Consistency.Tests
 dotnet test tests/Platform.Consistency.Tests --no-build
 ```
+
+## License
+
+AGPLv3
