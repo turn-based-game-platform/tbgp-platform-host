@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **The API documents reach an operator alone** (`ApiDocumentsScenarioTests`, through the release's edge): every
+  process's document and its page are on the edge's port for an operator, each under a host of its own, and on the
+  platform's port none, whatever the host; a BFF's page there calls its API with the session signed in on the platform's
+  port, and a service's host routes no API. The port comes as `E2E_API_DOCUMENTS`; the local stack has no edge, and the
+  tests are skipped there.
+
 - **The release's object storage runs with the local stack's settings:** the consistency checks compare Garage's file
   of the AppHost — the one it mounts — with the release's, key by key, all but the RPC secret (a credential: the local
   one in the file, a deployment's in its environment file); a setting changed on one side alone was seen only when a

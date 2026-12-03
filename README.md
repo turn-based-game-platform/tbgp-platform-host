@@ -54,7 +54,7 @@ The Aspire dashboard opens automatically and shows every resource, its endpoint,
 The suite is a black box: it reaches a running platform over HTTP only, starts nothing and references no project, so it builds from this repository alone, on packages of nuget.org. Its addresses come from `E2E_*` env vars:
 
 - **The local stack** (`dotnet run` on the AppHost) — the default: the fixed dev ports. A confirmation link comes from the request journal of the email provider's stub (`E2E_RESEND_STUB`, port 5400), as Resend would put it into the email.
-- **The platform's compose release** (`tbgp-deploy`), through its edge: `E2E_USER_BFF=http://localhost`, `E2E_ADMIN_BFF=http://admin.localhost`, `E2E_IDENTITY=http://auth.localhost`.
+- **The platform's compose release** (`tbgp-deploy`), through its edge: `E2E_USER_BFF=http://localhost`, `E2E_ADMIN_BFF=http://admin.localhost`, `E2E_IDENTITY=http://auth.localhost`, and its port of the API documents, `E2E_API_DOCUMENTS=http://localhost:5343` — the local stack has no such port, and the suite's checks of it are skipped there.
 
 ```bash
 dotnet test tests/Platform.E2E.Tests     # the stack already running
