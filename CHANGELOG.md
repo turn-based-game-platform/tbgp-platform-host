@@ -14,6 +14,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   signals, workspace, dashboard and retention a developer and an operator see; the consistency checks hold its image
   and environment to the release's.
 
+- **The local broker runs the release's plugins** (its `config/rabbitmq/enabled_plugins`, mounted): the shovel's too,
+  so a message moves from its `_error` queue back in the management UI, as on a server.
+
 - **The log viewer's setup is held by the E2E suite** (`LogViewerSetupTests`, on either stack): Seq holds the
   platform's signals, workspace and dashboard once each, its service signals find their lines, and it keeps a line as
   long as the platform says — below Information a day, Information 14 days, everything else 30 — and no policy besides.

@@ -34,6 +34,11 @@ var rabbitPassword = builder.AddParameter("rabbitmq-password", "guest");
 var rabbitmq = builder.AddRabbitMQ("rabbitmq", userName: rabbitUser, password: rabbitPassword, port: 5672)
     .WithImageTag("4.3-management")
     .WithManagementPlugin(port: 15672)
+    // The release's plugins: the image's and the shovel's, with which a failed message moves from its _error queue back.
+    .WithBindMount(
+        Path.GetFullPath(Path.Combine(builder.AppHostDirectory, "..", "..", "..", "tbgp-deploy", "config", "rabbitmq", "enabled_plugins")),
+        "/etc/rabbitmq/enabled_plugins",
+        isReadOnly: true)
     .WithDataVolume();
 
 // The object storage: Garage, S3-compatible, one node set up at start (its layout and the one access key, which may
