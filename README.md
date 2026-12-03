@@ -71,7 +71,7 @@ released images — at the commit of this repository the release pins, so a new 
 
 ### Scenario catalog
 
-[`SCENARIOS.md`](SCENARIOS.md) lists what players, admins, the owner and the system do on the platform, step by step, with the endpoints, events and pushes behind each step and the tests that prove it; the journeys are the E2E tests above. `ScenarioMatrixTests` checks the catalog against the running local stack both ways — every operation of the services' and the BFFs' OpenAPI documents is in a step, and a step names only operations, events and pushes that exist; a journey names a test of the E2E suite. It needs the local stack: in Production the processes publish no API document.
+[`SCENARIOS.md`](SCENARIOS.md) lists what players, admins, the owner and the system do on the platform, step by step, with the endpoints, events and pushes behind each step and the tests that prove it; the journeys are the E2E tests above. `ScenarioMatrixTests` checks the catalog against the running local stack both ways — every operation of the services' and the BFFs' OpenAPI documents is in a step — a BFF's own and every one it proxies, which a step's app calls name — and a step names only operations, operator's commands, events and pushes that exist; a journey names a test of the E2E suite. It needs the local stack: it reads each process's document on the process's own port, which only the local stack publishes.
 
 ### The release against this stack
 

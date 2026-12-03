@@ -5,6 +5,7 @@ using NUnit.Framework;
 using NUnit.Framework.Interfaces;
 using Platform.Shared.Contracts;
 using TurnBasedGame.Contracts.ChatService;
+using TurnBasedGame.IdentityService.Api.Operator;
 using TurnBasedGame.IdentityService.Api.Pages;
 using TurnBasedGame.NotificationService.Api.Hubs;
 using TurnBasedGame.Platform.E2E.Tests;
@@ -14,9 +15,10 @@ namespace TurnBasedGame.Platform.Consistency.Tests;
 /// <summary>
 /// The scenario catalog against the running platform, both ways: every operation of a process's OpenAPI document is
 /// served in some step, and a step that is done names only operations that exist (the Identity Service's account pages,
-/// outside its document, by the paths it maps them on); every push and every integration event of the code appears in a
-/// step, and a step names only real ones; a journey names a real E2E test and real steps. What a proxy forwards is not
-/// read here: the BFFs' documents hold only their own endpoints, and the E2E journeys prove the forwarding.
+/// outside its document, by the paths it maps them on); a BFF's document names its own routes and every operation it
+/// proxies, under the path the app calls — which a step's app calls (<see cref="ActionRow.Calls"/>) name, so the calls
+/// are held to the BFF's document the same two ways; every push and every integration event of the code appears in a
+/// step, and a step names only real ones; a journey names a real E2E test and real steps.
 /// </summary>
 [TestFixture]
 public sealed class ScenarioMatrixTests
@@ -34,9 +36,8 @@ public sealed class ScenarioMatrixTests
     };
 
     // Served outside any OpenAPI document: the OpenID Connect endpoints (the identity provider handles them ahead of
-    // the endpoint routing) and the SignalR hub (a WebSocket, not an operation). A BFF's return from the identity
-    // provider's end of a sign-in is listed too, though the BFF's own document describes it.
-    private static readonly string[] OutsideDocuments = ["/connect/", "/signout-callback-oidc", "/hubs/"];
+    // the endpoint routing) and the SignalR hub (a WebSocket, not an operation).
+    private static readonly string[] OutsideDocuments = ["/connect/", "/hubs/"];
 
     // The Identity Service's account pages — forms a browser opens, not the API, so its document leaves them out: a step
     // names one by the very path the service maps it on.
@@ -67,7 +68,8 @@ public sealed class ScenarioMatrixTests
         problems.AddRange(Duplicates(Catalog.Actions.Select(a => a.Id)).Select(id => $"{id}: the ID is used twice"));
         problems.AddRange(Duplicates(Catalog.Journeys.Select(j => j.Id)).Select(id => $"{id}: the ID is used twice"));
         problems.AddRange(Catalog.Actions.Where(a => a.Done && a.ProvenBy.Count == 0).Select(a => $"{a.Id}: done, but names no test"));
-        problems.AddRange(Catalog.Actions.Where(a => a.Done && a.ServedBy.Count == 0).Select(a => $"{a.Id}: done, but served by nothing"));
+        problems.AddRange(Catalog.Actions.Where(a => a.Done && a.ServedBy.Count == 0 && a.Commands.Count == 0)
+            .Select(a => $"{a.Id}: done, but served by nothing"));
         problems.AddRange(Catalog.Actions
             .SelectMany(a => a.ServedBy.Select(e => (a.Id, e)))
             .Where(x => !Documented.ContainsKey(x.e.Service))
@@ -79,7 +81,7 @@ public sealed class ScenarioMatrixTests
     public async Task EveryDocumentedOperation_ShouldServeAStep()
     {
         var documented = await Documents.Value;
-        var served = Catalog.Actions.SelectMany(a => a.ServedBy).ToHashSet();
+        var served = Catalog.Actions.SelectMany(a => a.Calls.Concat(a.ServedBy)).ToHashSet();
 
         documented.Where(e => !served.Contains(e)).Select(e => e.ToString()).Order()
             .ShouldBeNone("an operation no step uses is a forgotten scenario or a dead endpoint");
@@ -91,13 +93,26 @@ public sealed class ScenarioMatrixTests
         var documented = await Documents.Value;
         var missing = Catalog.Actions
             .Where(a => a.Done)
-            .SelectMany(a => a.ServedBy.Select(e => (a.Id, e)))
+            .SelectMany(a => a.Calls.Concat(a.ServedBy).Select(e => (a.Id, e)))
             .Where(x => Documented.ContainsKey(x.e.Service) && !OutsideDocuments.Any(x.e.Path.StartsWith))
             .Where(x => !(x.e.Service == "identity" && IdentityPages.Contains(x.e.Path)))
             .Where(x => !documented.Contains(x.e))
             .Select(x => $"{x.Id}: {x.e}");
 
         missing.ShouldBeNone("a step that is done is served by operations the platform has");
+    }
+
+    [Test]
+    public void ProgramCommands_ShouldMatchTheCode_BothWays()
+    {
+        // The commands an operator runs a service's program with on the server, instead of starting it.
+        ProgramCommand[] commands = [new("identity", RecoverAccountCommandLine.Flag)];
+        var named = Catalog.Actions.SelectMany(a => a.Commands).ToHashSet();
+
+        named.Where(c => !commands.Contains(c)).Select(c => c.ToString())
+            .ShouldBeNone("a step names only commands a service's program takes");
+        commands.Where(c => !named.Contains(c)).Select(c => c.ToString())
+            .ShouldBeNone("every command of a service's program serves some step");
     }
 
     [Test]

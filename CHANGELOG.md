@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **The scenario matrix holds a BFF's calls to its document:** a BFF's API document names every operation it proxies,
+  under the path the app calls, so the calls a step's app makes to a BFF (read from the catalog's *Actor calls*) are
+  checked against it both ways — every proxied operation is a step's call, a done step calls only operations that exist;
+  a BFF's return from the end of a sign-in, which its document describes, is checked as any operation. A step served by
+  a command an operator runs a service's program with (`identity --recover-account`) names it, and the command is
+  checked against the program's flag both ways — the account's recovery was a done step served by nothing.
+
 - **The API documents reach an operator alone** (`ApiDocumentsScenarioTests`, through the release's edge): every
   process's document and its page are on the edge's port for an operator, each under a host of its own, and on the
   platform's port none, whatever the host; a BFF's page there calls its API with the session signed in on the platform's
