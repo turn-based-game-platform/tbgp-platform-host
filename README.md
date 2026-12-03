@@ -18,6 +18,7 @@ Local development orchestrator for the Turn-Based Game Platform. Uses **.NET Asp
 | RabbitMQ 4.3 (management) | `rabbitmq:4.3-management` | 5672 (AMQP), 15672 (UI) |
 | Garage (object storage, S3 API) | `dxflrs/garage:v2.5.0` (one node, set up at start from `garage.toml`) | 9000 (S3) |
 | Seq | `datalust/seq:2026.1.17526` | 5341 (ingest), 5342 (UI) |
+| Seq's setup (one-shot, the release's `config/seq`: signals, workspace, dashboard, retention) | `datalust/seqcli:2026.2.02708` | — |
 | The email provider's stub (WireMock.Net) | `sheyenrath/wiremock.net-alpine:2.30.0` | 5400 (API and its journal, `/__admin`) |
 | Identity Service | `IdentityService.Api` | 5100 |
 | Chat Service | `ChatService.Api` | 5101 |

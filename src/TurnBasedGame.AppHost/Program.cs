@@ -57,7 +57,23 @@ var seq = builder.AddContainer("seq", "datalust/seq:2026.1.17526")
     .WithEnvironment("SEQ_FIRSTRUN_NOAUTHENTICATION", "true")
     .WithHttpEndpoint(port: 5341, targetPort: 5341, name: "ingest")
     .WithHttpEndpoint(port: 5342, targetPort: 80, name: "ui")
-    .WithVolume("seq-data", "/data");
+    .WithVolume("seq-data", "/data")
+    .WithHttpHealthCheck("/health", endpointName: "ui");
+
+// Seq's own configuration as code, the release's (its config/seq: the signals, the workspace, the dashboard, the
+// retention policies): imported by a one-shot container once Seq is healthy, at every start, its state in Seq's data -
+// written as the owner of that folder, the user `seq` of Seq's image.
+builder.AddContainer("seq-setup", "datalust/seqcli", "2026.2.02708")
+    .WithEntrypoint("sh")
+    .WithArgs("/setup/setup.sh")
+    .WithContainerRuntimeArgs("--user", "999:999")
+    .WithEnvironment("SEQCLI_CONNECTION_SERVERURL", "http://seq")
+    .WithBindMount(
+        Path.GetFullPath(Path.Combine(builder.AppHostDirectory, "..", "..", "..", "tbgp-deploy", "config", "seq")),
+        "/setup",
+        isReadOnly: true)
+    .WithVolume("seq-data", "/seqdata")
+    .WaitFor(seq);
 
 // The email provider's stub (WireMock.Net): the Identity Service sends its emails here instead of Resend, and the E2E
 // suite reads the confirmation links from its request journal. Its answers are the mappings the Identity Service keeps

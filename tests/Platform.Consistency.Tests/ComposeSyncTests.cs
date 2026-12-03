@@ -27,6 +27,7 @@ public sealed class ComposeSyncTests
         ("rabbitmq", "rabbitmq"),
         ("storage", "storage"),
         ("seq", "seq"),
+        ("seq-setup", "seq-setup"),
     ];
 
     // The credentials of the infrastructure, left out of the comparison of its environment: the release reads each from

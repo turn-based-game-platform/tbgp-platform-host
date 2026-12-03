@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **The local stack sets Seq up as the release does:** the AppHost runs the release's one-shot setup of Seq on its
+  templates (the release's `config/seq`, mounted) once Seq answers its health endpoint, at every start — the same
+  signals, workspace, dashboard and retention a developer and an operator see; the consistency checks hold its image
+  and environment to the release's.
+
 - **The release's stores in memory know their containers' limits** (`ComposeSyncTests`): RabbitMQ is told its
   container's limit, Redis keeps its data under two thirds of it and sheds the keys that expire soonest past it — the
   values were kept equal by a note to change them together.
