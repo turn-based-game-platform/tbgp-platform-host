@@ -220,6 +220,56 @@ public sealed class ComposeSyncTests
             .ShouldBeNone();
     }
 
+    // A store that keeps its data in memory does not see its container's limit: told none, it grows until the kernel
+    // kills it. RabbitMQ counts its watermark against the memory it is told — the container's limit; Redis keeps its data
+    // under its maxmemory, with room left for the fork that rewrites its append-only file, and past it sheds the keys that
+    // expire soonest (the services' cache) — never one without an expiry (a key ring).
+    [Test]
+    public void TheReleasesStoresInMemory_ShouldKnowTheirContainersLimits()
+    {
+        var services = ComposeServices();
+        var problems = new List<string>();
+
+        var rabbitmq = Megabytes(Service(services, "rabbitmq"), "rabbitmq");
+        var rabbitmqTold = ConfigValue(DeployFile("config", "rabbitmq", "10-memory.conf"), "total_memory_available_override_value");
+        if (rabbitmqTold != $"{rabbitmq}MB")
+        {
+            problems.Add($"RabbitMQ is told {rabbitmqTold ?? "nothing"} where its container's limit is {rabbitmq}MB");
+        }
+
+        var redis = Megabytes(Service(services, "redis"), "redis");
+        var redisConfig = DeployFile("config", "redis", "redis.conf");
+        var maxmemory = ConfigValue(redisConfig, "maxmemory") is { } value && value.EndsWith("mb", StringComparison.Ordinal)
+            ? int.Parse(value[..^2], CultureInfo.InvariantCulture)
+            : (int?)null;
+        if (maxmemory is null || maxmemory > redis * 2 / 3)
+        {
+            problems.Add($"Redis's maxmemory is {(maxmemory is null ? "not set in mb" : $"{maxmemory}mb")}, where its container's limit is {redis}MB: at most two thirds of it");
+        }
+
+        if (ConfigValue(redisConfig, "maxmemory-policy") != "volatile-ttl")
+        {
+            problems.Add("Redis sheds no key that expires soonest past its maxmemory (maxmemory-policy volatile-ttl)");
+        }
+
+        problems.ShouldBeNone();
+    }
+
+    // A container's memory limit in MB, as the compose file writes it ("128m").
+    private static int Megabytes(YamlMappingNode service, string name) =>
+        Child(service, "mem_limit") is YamlScalarNode { Value: { } limit } && limit.EndsWith('m')
+            ? int.Parse(limit[..^1], CultureInfo.InvariantCulture)
+            : throw new InvalidOperationException($"The release's {name} has no memory limit in MB.");
+
+    // A setting of a store's configuration file: "key value" or "key = value" a line, comments aside.
+    private static string? ConfigValue(string file, string key) =>
+        File.ReadLines(file)
+            .Select(line => line.Trim())
+            .Where(line => !line.StartsWith('#') && line.StartsWith(key, StringComparison.Ordinal)
+                && line.Length > key.Length && line[key.Length] is ' ' or '=')
+            .Select(line => line[key.Length..].TrimStart(' ', '=').Trim())
+            .FirstOrDefault();
+
     // A Garage file's settings by their section ("s3_api.s3_region"): a "key = value" a line, comments aside.
     private static Dictionary<string, string> GarageSettings(string file)
     {

@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **The release's stores in memory know their containers' limits** (`ComposeSyncTests`): RabbitMQ is told its
+  container's limit, Redis keeps its data under two thirds of it and sheds the keys that expire soonest past it — the
+  values were kept equal by a note to change them together.
+
 - **The scenario matrix holds a BFF's calls to its document:** a BFF's API document names every operation it proxies,
   under the path the app calls, so the calls a step's app makes to a BFF (read from the catalog's *Actor calls*) are
   checked against it both ways — every proxied operation is a step's call, a done step calls only operations that exist;
