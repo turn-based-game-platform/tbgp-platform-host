@@ -6,6 +6,7 @@ using FluentAssertions;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using NUnit.Framework;
+using TurnBasedGame.IdentityService.Application.Avatars;
 using TurnBasedGame.Platform.E2E.Tests;
 using YamlDotNet.RepresentationModel;
 
@@ -218,6 +219,22 @@ public sealed class ComposeSyncTests
         local.Keys.Union(released.Keys)
             .Where(key => local.GetValueOrDefault(key) != released.GetValueOrDefault(key))
             .Select(key => $"{key}: the local stack {local.GetValueOrDefault(key) ?? "nothing"}, the release {released.GetValueOrDefault(key) ?? "nothing"}")
+            .ShouldBeNone();
+    }
+
+    // The storage makes the one bucket of the platform at its start, and the Identity Service only finds it there: its key
+    // may create none once a deploy is through. The bucket the storage makes is the one the service names.
+    [Test]
+    public async Task TheStoragesBucket_ShouldBeTheIdentityServicesOwn()
+    {
+        const string Key = "GARAGE_DEFAULT_BUCKET";
+        await using var builder = await DistributedApplicationTestingBuilder.CreateAsync<Projects.TurnBasedGame_AppHost>();
+        var local = (await EnvironmentOf(builder.Resources.Single(r => r.Name == "storage"))).GetValueOrDefault(Key);
+        var released = ComposeEnvironment(Service(ComposeServices(), "storage")).GetValueOrDefault(Key);
+
+        new[] { ("the local stack", local), ("the release", released) }
+            .Where(stack => stack.Item2 != IdentityStorage.Bucket)
+            .Select(stack => $"{stack.Item1} makes the bucket {stack.Item2 ?? "none"}, the Identity Service's is {IdentityStorage.Bucket}")
             .ShouldBeNone();
     }
 

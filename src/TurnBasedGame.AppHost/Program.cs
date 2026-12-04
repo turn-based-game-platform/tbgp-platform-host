@@ -41,15 +41,18 @@ var rabbitmq = builder.AddRabbitMQ("rabbitmq", userName: rabbitUser, password: r
         isReadOnly: true)
     .WithDataVolume();
 
-// The object storage: Garage, S3-compatible, one node set up at start (its layout and the one access key, which may
-// create buckets — the Identity Service makes its own at start). The services speak S3 only; the key is the local
-// stack's throwaway one: Garage wants an id of "GK" and 32 hex digits, a secret of 64.
+// The object storage: Garage, S3-compatible, one node set up at start — its layout, the one access key and the one
+// bucket of the platform, the Identity Service's (its default bucket, as in the release; the service finds it at
+// start). The release takes that key's right to create buckets once it is up, by Garage's own CLI; the local stack
+// leaves it, a developer's. The services speak S3 only; the key is the local stack's throwaway one: Garage wants an id
+// of "GK" and 32 hex digits, a secret of 64.
 const string StorageRegion = "garage";
 const string StorageAccessKey = "GK000000000000000000000000000000aa";
 const string StorageSecretKey = "00000000000000000000000000000000000000000000000000000000000000aa";
 var storage = builder.AddContainer("storage", "dxflrs/garage", "v2.5.0")
     .WithBindMount(Path.Combine(builder.AppHostDirectory, "garage.toml"), "/etc/garage.toml", isReadOnly: true)
-    .WithArgs("/garage", "server", "--single-node", "--default-access-key")
+    .WithArgs("/garage", "server", "--single-node", "--default-bucket")
+    .WithEnvironment("GARAGE_DEFAULT_BUCKET", "identity-service")
     .WithEnvironment("GARAGE_DEFAULT_ACCESS_KEY", StorageAccessKey)
     .WithEnvironment("GARAGE_DEFAULT_SECRET_KEY", StorageSecretKey)
     .WithHttpEndpoint(port: 9000, targetPort: 3900, name: "s3")
