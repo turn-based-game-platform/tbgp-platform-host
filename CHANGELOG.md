@@ -22,11 +22,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   it keeps a line as long as the platform says — below Information a day, Information and a span that ended well 14
   days, everything else 30, the metrics 14 — and no policy besides; every process ships its spans and metrics there.
 
-- **The local storage makes the Identity Service's bucket,** as the release's does (its default bucket); the service
-  finds it at start. The consistency checks hold the bucket the storage makes to the one the service names
-  (`TheStoragesBucket_ShouldBeTheIdentityServicesOwn`). The release takes its key's right to create buckets once it is
-  up; the local stack leaves it.
-
 - **The processes' spans and metrics go to the local Seq** (`Telemetry__Endpoint`, its OpenTelemetry endpoint), as the
   release's go to its Seq; the consistency checks hold the key to the release's environment files.
 
