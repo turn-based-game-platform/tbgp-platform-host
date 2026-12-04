@@ -18,8 +18,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   so a message moves from its `_error` queue back in the management UI, as on a server.
 
 - **The log viewer's setup is held by the E2E suite** (`LogViewerSetupTests`, on either stack): Seq holds the
-  platform's signals, workspace and dashboard once each, its service signals find their lines, and it keeps a line as
-  long as the platform says — below Information a day, Information 14 days, everything else 30 — and no policy besides.
+  platform's signals, workspace and dashboards (`Platform`, `Load`) once each, its service signals find their lines, and
+  it keeps a line as long as the platform says — below Information a day, Information and a span that ended well 14
+  days, everything else 30, the metrics 14 — and no policy besides; every process ships its spans and metrics there.
+
+- **The processes' spans and metrics go to the local Seq** (`Telemetry__Endpoint`, its OpenTelemetry endpoint), as the
+  release's go to its Seq; the consistency checks hold the key to the release's environment files.
 
 - **The release's stores in memory know their containers' limits** (`ComposeSyncTests`): RabbitMQ is told its
   container's limit, Redis keeps its data under two thirds of it and sheds the keys that expire soonest past it — the

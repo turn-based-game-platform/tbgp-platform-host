@@ -128,12 +128,14 @@ var identity = WithProcessEnvironment(builder.AddProject<Projects.IdentityServic
     .WaitFor(storage)
     .WaitFor(resendStub);
 
-// What a deployment's environment file gives every process: the Seq sink — its name and its address — and what the
-// process shows a developer, the API document and an exception's stack in its error answer — on here, the local stack
-// being a developer's (a deployment leaves both off).
+// What a deployment's environment file gives every process: the Seq sink — its name and its address —, Seq again as
+// the receiver of its spans and metrics (OTLP over HTTP, its base path) and what the process shows a developer, the API
+// document and an exception's stack in its error answer — on here, the local stack being a developer's (a deployment
+// leaves both off).
 IResourceBuilder<ProjectResource> WithProcessEnvironment(IResourceBuilder<ProjectResource> process) => process
     .WithEnvironment("Serilog__WriteTo__Seq__Name", "Seq")
     .WithEnvironment("Serilog__WriteTo__Seq__Args__serverUrl", seq.GetEndpoint("ingest"))
+    .WithEnvironment("Telemetry__Endpoint", ReferenceExpression.Create($"{seq.GetEndpoint("ingest")}/ingest/otlp"))
     .WithEnvironment("Diagnostics__ApiDocument", "true")
     .WithEnvironment("Diagnostics__StackTraces", "true");
 
