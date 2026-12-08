@@ -20,7 +20,6 @@ namespace TurnBasedGame.Platform.Consistency.Tests;
 [TestFixture]
 public sealed class ComposeSyncTests
 {
-    // The AppHost's resource and the compose file's service of each piece of infrastructure.
     private static readonly (string Resource, string Service)[] Infrastructure =
     [
         ("postgres", "postgres"),
@@ -28,6 +27,7 @@ public sealed class ComposeSyncTests
         ("rabbitmq", "rabbitmq"),
         ("storage", "storage"),
         ("seq", "seq"),
+        ("seq-setup", "seq-setup"),
     ];
 
     // The credentials of the infrastructure, left out of the comparison of its environment: the release reads each from
@@ -53,7 +53,6 @@ public sealed class ComposeSyncTests
         ("admin-bff", "admin-bff", "admin-bff.json"),
     ];
 
-    // The keys only the release's environment holds, by their prefix, each with its reason.
     private static readonly (string Prefix, string Reason)[] ReleaseOnly =
     [
         ("ForwardedHeaders:", "the release's edge is the one proxy the processes trust; the local stack has none"),
@@ -204,7 +203,95 @@ public sealed class ComposeSyncTests
         mismatches.ShouldBeNone();
     }
 
-    // The environment the AppHost gives a resource, as it would publish it: the values that are addresses of other
+    // Garage reads its settings from a file, which no environment holds: the release's file is the local stack's, all but
+    // the RPC secret — a credential, the local one in the file, a deployment's in its environment file.
+    [Test]
+    public async Task TheReleasesObjectStorage_ShouldRunWithTheLocalStacksSettings()
+    {
+        await using var builder = await DistributedApplicationTestingBuilder.CreateAsync<Projects.TurnBasedGame_AppHost>();
+        var mounted = builder.Resources.Single(r => r.Name == "storage").Annotations.OfType<ContainerMountAnnotation>()
+            .Single(mount => mount.Target == "/etc/garage.toml");
+        var local = GarageSettings(mounted.Source!);
+        var released = GarageSettings(DeployFile("config", "garage", "garage.toml"));
+        local.Remove("rpc_secret").Should().BeTrue("the local stack's file holds its throwaway RPC secret");
+
+        local.Keys.Union(released.Keys)
+            .Where(key => local.GetValueOrDefault(key) != released.GetValueOrDefault(key))
+            .Select(key => $"{key}: the local stack {local.GetValueOrDefault(key) ?? "nothing"}, the release {released.GetValueOrDefault(key) ?? "nothing"}")
+            .ShouldBeNone();
+    }
+
+    // A store that keeps its data in memory does not see its container's limit: told none, it grows until the kernel
+    // kills it. RabbitMQ counts its watermark against the memory it is told — the container's limit; Redis keeps its data
+    // under its maxmemory, with room left for the fork that rewrites its append-only file, and past it sheds the keys that
+    // expire soonest (the services' cache) — never one without an expiry (a key ring).
+    [Test]
+    public void TheReleasesStoresInMemory_ShouldKnowTheirContainersLimits()
+    {
+        var services = ComposeServices();
+        var problems = new List<string>();
+
+        var rabbitmq = Megabytes(Service(services, "rabbitmq"), "rabbitmq");
+        var rabbitmqTold = ConfigValue(DeployFile("config", "rabbitmq", "10-memory.conf"), "total_memory_available_override_value");
+        if (rabbitmqTold != $"{rabbitmq}MB")
+        {
+            problems.Add($"RabbitMQ is told {rabbitmqTold ?? "nothing"} where its container's limit is {rabbitmq}MB");
+        }
+
+        var redis = Megabytes(Service(services, "redis"), "redis");
+        var redisConfig = DeployFile("config", "redis", "redis.conf");
+        var maxmemory = ConfigValue(redisConfig, "maxmemory") is { } value && value.EndsWith("mb", StringComparison.Ordinal)
+            ? int.Parse(value[..^2], CultureInfo.InvariantCulture)
+            : (int?)null;
+        if (maxmemory is null || maxmemory > redis * 2 / 3)
+        {
+            problems.Add($"Redis's maxmemory is {(maxmemory is null ? "not set in mb" : $"{maxmemory}mb")}, where its container's limit is {redis}MB: at most two thirds of it");
+        }
+
+        if (ConfigValue(redisConfig, "maxmemory-policy") != "volatile-ttl")
+        {
+            problems.Add("Redis sheds no key that expires soonest past its maxmemory (maxmemory-policy volatile-ttl)");
+        }
+
+        problems.ShouldBeNone();
+    }
+
+    // A container's memory limit in MB, as the compose file writes it ("128m").
+    private static int Megabytes(YamlMappingNode service, string name) =>
+        Child(service, "mem_limit") is YamlScalarNode { Value: { } limit } && limit.EndsWith('m')
+            ? int.Parse(limit[..^1], CultureInfo.InvariantCulture)
+            : throw new InvalidOperationException($"The release's {name} has no memory limit in MB.");
+
+    // A setting of a store's configuration file: "key value" or "key = value" a line, comments aside.
+    private static string? ConfigValue(string file, string key) =>
+        File.ReadLines(file)
+            .Select(line => line.Trim())
+            .Where(line => !line.StartsWith('#') && line.StartsWith(key, StringComparison.Ordinal)
+                && line.Length > key.Length && line[key.Length] is ' ' or '=')
+            .Select(line => line[key.Length..].TrimStart(' ', '=').Trim())
+            .FirstOrDefault();
+
+    // A Garage file's settings by their section ("s3_api.s3_region"): a "key = value" a line, comments aside.
+    private static Dictionary<string, string> GarageSettings(string file)
+    {
+        var settings = new Dictionary<string, string>();
+        var section = string.Empty;
+        foreach (var line in File.ReadLines(file).Select(line => line.Trim()).Where(line => line.Length > 0 && !line.StartsWith('#')))
+        {
+            if (line.StartsWith('['))
+            {
+                section = $"{line.Trim('[', ']')}.";
+                continue;
+            }
+
+            var separator = line.IndexOf('=', StringComparison.Ordinal);
+            settings[section + line[..separator].Trim()] = line[(separator + 1)..].Trim();
+        }
+
+        return settings;
+    }
+
+    // The environment the AppHost gives a resource, as it would publish it: the values taken from parameters and other
     // resources stay expressions ("{postgres-password.value}"), so nothing has to run.
     private static async Task<Dictionary<string, string>> EnvironmentOf(IResource resource)
     {
@@ -254,10 +341,8 @@ public sealed class ComposeSyncTests
         return (YamlMappingNode)yaml.Documents[0].RootNode;
     }
 
-    // The services of the compose file.
     private static YamlMappingNode ComposeServices() => (YamlMappingNode)ComposeFile()["services"];
 
-    // The compose file's mapping of what every .NET process shares.
     private const string SharedDotnetEnvironment = "x-dotnet-environment";
 
     private static YamlMappingNode Service(YamlMappingNode services, string name) =>

@@ -5,8 +5,8 @@ using Serilog.Events;
 namespace TurnBasedGame.Platform.E2E.Tests;
 
 /// <summary>
-/// Shared Serilog logger for the E2E suite. Every scenario step and HTTP call is
-/// logged so failures are traceable without a debugger.
+/// The E2E suite's log on the console: each scenario's start, its numbered steps and every call made through an
+/// <see cref="ApiClient"/> — a signed-in <see cref="BffClient"/>'s calls are not logged.
 /// </summary>
 public static class TestLog
 {
@@ -19,11 +19,9 @@ public static class TestLog
             formatProvider: CultureInfo.InvariantCulture)
         .CreateLogger();
 
-    /// <summary>Logs the start of a scenario.</summary>
     public static void Scenario(string name) =>
         Logger.Information("══════════ SCENARIO: {Name} ══════════", name);
 
-    /// <summary>Logs a numbered step within a scenario.</summary>
     public static void Step(int number, int total, string description) =>
         Logger.Information("  [{Number}/{Total}] {Description}", number, total, description);
 

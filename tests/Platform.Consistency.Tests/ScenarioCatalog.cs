@@ -13,14 +13,25 @@ public sealed record Endpoint(string Service, string Method, string Path)
     public override string ToString() => $"{Service} {Method} {Path}";
 }
 
+/// <summary>A command of a service's program a step is served by — an operator's, on the server: <c>service --flag</c>.</summary>
+public sealed record ProgramCommand(string Service, string Flag)
+{
+    public override string ToString() => $"{Service} {Flag}";
+}
+
 /// <summary>An integration event a step raises and the pushes it leads to.</summary>
 public sealed record EventPushes(string Event, IReadOnlyList<string> Pushes);
 
-/// <summary>One step a player, an admin, the owner or the system takes from a ready state.</summary>
+/// <summary>
+/// One step a player, an admin, the owner or the system takes from a ready state: the operations that serve it, and the
+/// calls its app makes to a BFF (<see cref="Calls"/>) — what the BFF's document names, the operations it proxies among them.
+/// </summary>
 public sealed record ActionRow(
     string Id,
     string Actor,
+    IReadOnlyList<Endpoint> Calls,
     IReadOnlyList<Endpoint> ServedBy,
+    IReadOnlyList<ProgramCommand> Commands,
     IReadOnlyList<EventPushes> Events,
     IReadOnlyList<string> ProvenBy,
     string Status)
@@ -54,6 +65,11 @@ public sealed class ScenarioCatalog
     private static readonly Regex IdPattern = new(@"^[A-Z]+-\d{2}$", RegexOptions.Compiled);
     private static readonly Regex StatusPattern = new(@"^(done|\d+\.\d+\.\d+)$", RegexOptions.Compiled);
     private static readonly Regex EndpointPattern = new(@"^(?<service>[a-z][a-z-]*) (?<method>GET|POST|PUT|PATCH|DELETE) (?<path>/\S*)$", RegexOptions.Compiled);
+    private static readonly Regex CommandPattern = new(@"^(?<service>[a-z][a-z-]*) (?<flag>--[a-z][a-z-]*)$", RegexOptions.Compiled);
+
+    // A call to a BFF inside the prose of "Actor calls": the BFF, the method and the path up to a space, a punctuation mark
+    // of the prose or a query.
+    private static readonly Regex CallPattern = new(@"(?<service>user-bff|admin-bff) (?<method>GET|POST|PUT|PATCH|DELETE) (?<path>/[^\s,;)?]*)", RegexOptions.Compiled);
     private static readonly Regex EventPattern = new(@"^(?<event>[A-Z][A-Za-z]*Event)(?: → (?<pushes>.+))?$", RegexOptions.Compiled);
     private static readonly Regex PushPattern = new(@"^On[A-Z][A-Za-z]*$", RegexOptions.Compiled);
     private static readonly Regex NamePattern = new(@"^[A-Z][A-Za-z0-9]*$", RegexOptions.Compiled);
@@ -98,13 +114,25 @@ public sealed class ScenarioCatalog
         var status = cells[8];
         Check(StatusPattern.IsMatch(status), id, "Status", status, problems);
 
+        var calls = CallPattern.Matches(cells[4])
+            .Select(match => new Endpoint(match.Groups["service"].Value, match.Groups["method"].Value, match.Groups["path"].Value))
+            .ToList();
+
         var servedBy = new List<Endpoint>();
+        var commands = new List<ProgramCommand>();
         foreach (var line in Lines(cells[5]))
         {
-            var match = EndpointPattern.Match(line);
-            if (Check(match.Success, id, "Served by", line, problems))
+            if (EndpointPattern.Match(line) is { Success: true } endpoint)
             {
-                servedBy.Add(new Endpoint(match.Groups["service"].Value, match.Groups["method"].Value, match.Groups["path"].Value));
+                servedBy.Add(new Endpoint(endpoint.Groups["service"].Value, endpoint.Groups["method"].Value, endpoint.Groups["path"].Value));
+            }
+            else if (CommandPattern.Match(line) is { Success: true } command)
+            {
+                commands.Add(new ProgramCommand(command.Groups["service"].Value, command.Groups["flag"].Value));
+            }
+            else
+            {
+                Check(false, id, "Served by", line, problems);
             }
         }
 
@@ -134,7 +162,7 @@ public sealed class ScenarioCatalog
             Check(NamePattern.IsMatch(name), id, "Proven by", name, problems);
         }
 
-        return new ActionRow(id, cells[1], servedBy, events, provenBy, status);
+        return new ActionRow(id, cells[1], calls, servedBy, commands, events, provenBy, status);
     }
 
     private static JourneyRow ReadJourney(IReadOnlyList<string> cells, List<string> problems)

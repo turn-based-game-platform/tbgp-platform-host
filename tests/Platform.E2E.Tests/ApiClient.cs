@@ -4,8 +4,8 @@ using System.Text;
 namespace TurnBasedGame.Platform.E2E.Tests;
 
 /// <summary>
-/// Thin HTTP client wrapper that logs every request/response so failures are
-/// traceable. Follows redirects manually where needed (login flow).
+/// An HTTP client of one base address that logs every call: the method, the path, the status and the body's first 300
+/// characters. It follows no redirect; a caller reads the answer's location itself.
 /// </summary>
 public sealed class ApiClient : IDisposable
 {
