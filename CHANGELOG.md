@@ -56,6 +56,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Dependencies
 
+- **Platform.Shared.Build 1.39.0**, past 1.36.0: the AppHost and the consistency checks build under the checks of the
+  libraries' release that ships a process's spans and metrics, and the services they reference run on it. The E2E
+  suite's copy of the checks' rules is the same; of the targets' rule it applies itself, a project that ships no package
+  leaves a member's parameters undescribed too, so the suite turns that check off as well.
 - **Platform.Shared.Build 1.36.0**, past 1.35.0: the E2E suite's copy of the shared checks taken anew — whether a project
   must describe its public API is the checks' targets' rule now, which the suite does not import, so the suite, which
   ships no package, turns that check off itself.

@@ -11,10 +11,11 @@
   <!-- The platform's shared checks as a copy of their rules (SharedChecks/): their package lives in the libraries' feed,
        which this suite never reads. The consistency checks hold the copy equal to the package (SharedChecksSyncTests).
        The bans hold the code, not a test, and the reference checks the layers of a service — neither applies here. The
-       targets' one rule that does: a project that ships no package describes no public API whole (CS1591 off). -->
+       targets' one rule that does: a project that ships no package describes no public API whole (CS1591 off), nor
+       each parameter of a member it describes (CS1573 off). -->
   <Import Project="SharedChecks\Platform.Shared.Build.props" />
   <PropertyGroup>
-    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <NoWarn>$(NoWarn);CS1591;CS1573</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <EditorConfigFiles Include="SharedChecks\Platform.Shared.Build.globalconfig" />
