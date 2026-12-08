@@ -34,8 +34,5 @@
     <PackageVersion Include="Markdig" Version="1.6.0" />
     <!-- Reads the platform release's compose file: the version Aspire.Hosting itself runs on -->
     <PackageVersion Include="YamlDotNet" Version="18.1.0" />
-    <!-- Security: the consistency checks reference the Identity Service, whose email provider's SDK pulls vulnerable web
-         utilities (<= 10.0.14, fixed in 10.0.15; GHSA-x33c-w48q-qrgc) — pinned as the service pins them -->
-    <PackageVersion Include="Microsoft.AspNetCore.WebUtilities" Version="10.0.15" />
   </ItemGroup>
 </Project>
