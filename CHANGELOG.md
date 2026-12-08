@@ -7,6 +7,70 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-08
+
+The local stack and the E2E suite that check the platform's release 0.4.5.
+
+### Added
+
+- **The local stack sets Seq up as the release does:** the AppHost runs the release's one-shot setup of Seq on its
+  templates (the release's `config/seq`, mounted) once Seq answers its health endpoint, at every start — the same
+  signals, workspace, dashboard and retention a developer and an operator see; the consistency checks hold its image
+  and environment to the release's.
+
+- **The local broker runs the release's plugins** (its `config/rabbitmq/enabled_plugins`, mounted): the shovel's too,
+  so a message moves from its `_error` queue back in the management UI, as on a server.
+
+- **The log viewer's setup is held by the E2E suite** (`LogViewerSetupTests`, on either stack): Seq holds the
+  platform's signals, workspace and dashboards (`Platform`, `Load`) once each, its service signals find their lines, and
+  it keeps a line as long as the platform says — below Information a day, Information and a span that ended well 14
+  days, everything else 30, the metrics 14 — and no policy besides; every process ships its spans and metrics there.
+
+- **The processes' spans and metrics go to the local Seq** (`Telemetry__Endpoint`, its OpenTelemetry endpoint), as the
+  release's go to its Seq; the consistency checks hold the key to the release's environment files.
+
+- **The release's stores in memory know their containers' limits** (`ComposeSyncTests`): RabbitMQ is told its
+  container's limit, Redis keeps its data under two thirds of it and sheds the keys that expire soonest past it — the
+  values were kept equal by a note to change them together.
+
+- **The scenario matrix holds a BFF's calls to its document:** a BFF's API document names every operation it proxies,
+  under the path the app calls, so the calls a step's app makes to a BFF (read from the catalog's *Actor calls*) are
+  checked against it both ways — every proxied operation is a step's call, a done step calls only operations that exist;
+  a BFF's return from the end of a sign-in, which its document describes, is checked as any operation. A step served by
+  a command an operator runs a service's program with (`identity --recover-account`) names it, and the command is
+  checked against the program's flag both ways — the account's recovery was a done step served by nothing.
+
+- **The API documents reach an operator alone** (`ApiDocumentsScenarioTests`, through the release's edge): every
+  process's document and its page are on the edge's port for an operator, each under a host of its own, and on the
+  platform's port none, whatever the host; a BFF's page there calls its API with the session signed in on the platform's
+  port, and a service's host routes no API. The port comes as `E2E_API_DOCUMENTS`; the local stack has no edge, and the
+  tests are skipped there.
+
+- **The release's object storage runs with the local stack's settings:** the consistency checks compare Garage's file
+  of the AppHost — the one it mounts — with the release's, key by key, all but the RPC secret (a credential: the local
+  one in the file, a deployment's in its environment file); a setting changed on one side alone was seen only when a
+  stack started.
+- **Every port of the local stack is pinned:** a check of the AppHost's model names any endpoint without a port of its
+  own.
+
+### Fixed
+
+- **RabbitMQ's management page is on 15672:** the AppHost gave it no host port, so Aspire chose one at every start, while
+  the documents named 15672.
+
+### Dependencies
+
+- **The web utilities are no longer pinned:** the consistency checks pinned `Microsoft.AspNetCore.WebUtilities` at its
+  patched 10.0.15, as the Identity Service did, against the older version its email provider's SDK pulled; the SDK now
+  takes the patched one itself.
+- **Platform.Shared.Build 1.39.1**, past 1.36.0: the AppHost and the consistency checks build under the checks of the
+  libraries' release that ships a process's spans and metrics, and the services they reference run on it. The E2E
+  suite's copy of the checks' rules is the same; of the targets' rule it applies itself, a project that ships no package
+  leaves a member's parameters undescribed too, so the suite turns that check off as well.
+- **Platform.Shared.Build 1.36.0**, past 1.35.0: the E2E suite's copy of the shared checks taken anew — whether a project
+  must describe its public API is the checks' targets' rule now, which the suite does not import, so the suite, which
+  ships no package, turns that check off itself.
+
 ## [0.5.0] - 2026-12-02
 
 The local stack and the E2E suite that check the platform's release 0.4.4.

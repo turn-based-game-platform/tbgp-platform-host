@@ -8,16 +8,17 @@ The catalog is checked against the running local stack by `ScenarioMatrixTests` 
 
 - every operation in a process's OpenAPI document (`/openapi/v1.json` of the four services and both BFFs) serves some
   step, and a step marked `done` names only operations that exist — an operation no step uses is a forgotten scenario
-  or a dead endpoint;
-- every push of the notification hub and every integration event of the contracts package appears in some step, and
-  a step names only real ones;
+  or a dead endpoint. A BFF's document names its own routes and every operation it proxies, under the path the app
+  calls: a step's app calls a BFF in *Actor calls* (`user-bff GET /api/players/me`, in a code span), and those calls are
+  held to the BFF's document the same two ways;
+- every push of the notification hub, every integration event of the contracts package and every command an operator
+  runs a service's program with (`identity --recover-account`) appears in some step, and a step names only real ones;
 - a journey names an existing E2E test and existing steps.
 
-**Not checked by a machine:** *Actor calls* — what a BFF forwards is a path prefix of its proxy, not an operation in
-its document, so the E2E journeys prove the forwarding; *Proven by* of the services' own tests (they live in other
-repositories). The OpenID Connect endpoints (`/connect/*`), a BFF's return from the identity provider's end of a
-sign-in (`/signout-callback-oidc`) and the SignalR hub (`/hubs/notifications`) are served outside any OpenAPI document,
-and the object store has none: they are listed, not checked.
+**Not checked by a machine:** the rest of *Actor calls* — the prose around the BFF's calls, and a service's pages a
+browser opens; *Proven by* of the services' own tests (they live in other repositories). The OpenID Connect endpoints
+(`/connect/*`) and the SignalR hub (`/hubs/notifications`) are served outside any OpenAPI document, and the object store
+has none: they are listed, not checked.
 
 **A change of an endpoint, a push or an event changes this file in the same commit, and the other way round.**
 
@@ -29,7 +30,8 @@ The machine reads these columns strictly; a cell it cannot read fails the check,
 |---|---|
 | ID | `AREA-NN` |
 | Actor | `Player`, `Admin`, `Owner` or `System` |
-| Served by | `service METHOD /path`, one per line (`<br>`); `—` for none. Services: `identity`, `chat`, `game`, `notification`, `user-bff`, `admin-bff`. Paths as the OpenAPI document writes them |
+| Actor calls | Prose; a call to a BFF is read from it — `user-bff` or `admin-bff`, then a code span `METHOD /path`, the path as the BFF's document writes it |
+| Served by | `service METHOD /path`, one per line (`<br>`), or a command an operator runs the service's program with, `service --flag`; `—` for none. Services: `identity`, `chat`, `game`, `notification`, `user-bff`, `admin-bff`. Paths as the OpenAPI document writes them |
 | Events → pushes | `SomethingEvent → OnPush, OnPush`, one event per line; an event with no push is written alone; `—` for none |
 | Proven by | test class names separated by `;`; `—` for none. A `done` step names at least one |
 | Status | `done` — works today and is tested; otherwise the release that brings it (`0.4.3`) |
@@ -109,7 +111,7 @@ The machine reads these columns strictly; a cell it cannot read fails the check,
 | ADM-21 | Admin | Follow the live admin feed (every event of the platform) | An admin session | admin-bff `GET /hubs/notifications` (SignalR) | notification GET /hubs/notifications | — | NotificationsHubTests; BffAccessTests | done |
 | OWN-01 | Owner | Make a player an admin | The player is not banned or deactivated | admin-bff `POST /api/admin/accounts/{id}/grant-admin` | identity POST /admin/accounts/{id}/grant-admin | — | OwnerAndAdminsTests; OwnerAndAdminsScenarioTests | done |
 | OWN-02 | Owner | Take admin rights away | The account is an admin | admin-bff `POST /api/admin/accounts/{id}/revoke-admin` | identity POST /admin/accounts/{id}/revoke-admin | AdminRightsRevokedEvent | OwnerAndAdminsTests; AccessEndingEventsTests; OwnerAndAdminsScenarioTests | done |
-| OWN-03 | Owner | Give an account back to a person who lost both its mailbox and its password — to themself, or to a player checked apart from the platform: a new address, every sign-in ended, its passkeys removed, a link setting a new password sent there | Access to the server; the account exists and is not closed | The Identity Service's program on the server: `--recover-account <account id>`, the new address typed on its console | — | AccountCredentialsChangedEvent | AccountRecoveryTests | done |
+| OWN-03 | Owner | Give an account back to a person who lost both its mailbox and its password — to themself, or to a player checked apart from the platform: a new address, every sign-in ended, its passkeys removed, a link setting a new password sent there | Access to the server; the account exists and is not closed | The Identity Service's program on the server: `--recover-account <account id>`, the new address typed on its console | identity --recover-account | AccountCredentialsChangedEvent | AccountRecoveryTests | done |
 | RT-01 | Player | Connect to live updates | Signed in | user-bff `GET /hubs/notifications` (SignalR) | notification GET /hubs/notifications | — | NotificationsHubTests; RealtimeAndTraceScenarioTests | done |
 | PLAT-01 | Player | See the platform's version | Signed in | user-bff `GET /api/platform/version` | user-bff GET /api/platform/version | — | BffAccessTests; AdminJourneyScenarioTests | done |
 | SYS-01 | System | Check that each process is alive | — | The orchestrator, inside the network | identity GET /health<br>chat GET /health<br>game GET /health<br>notification GET /health<br>user-bff GET /health<br>admin-bff GET /health | — | ProcessEndpointsTests; BffAccessTests | done |

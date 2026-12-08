@@ -5,7 +5,7 @@
   </picture>
 </p>
 
-# tbgp-platform-host
+# Platform Host
 
 Local development orchestrator for the Turn-Based Game Platform. Uses **.NET Aspire** to bring up the full stack — infrastructure containers (PostgreSQL, Redis, RabbitMQ, Garage — the object storage, Seq) and the email provider's stub (WireMock.Net — nothing is ever sent) plus all backend services and BFFs — with a single command.
 
@@ -18,6 +18,7 @@ Local development orchestrator for the Turn-Based Game Platform. Uses **.NET Asp
 | RabbitMQ 4.3 (management) | `rabbitmq:4.3-management` | 5672 (AMQP), 15672 (UI) |
 | Garage (object storage, S3 API) | `dxflrs/garage:v2.5.0` (one node, set up at start from `garage.toml`) | 9000 (S3) |
 | Seq | `datalust/seq:2026.1.17526` | 5341 (ingest), 5342 (UI) |
+| Seq's setup (one-shot, the release's `config/seq`: signals, workspace, dashboard, retention) | `datalust/seqcli:2026.2.02708` | — |
 | The email provider's stub (WireMock.Net) | `sheyenrath/wiremock.net-alpine:2.30.0` | 5400 (API and its journal, `/__admin`) |
 | Identity Service | `IdentityService.Api` | 5100 |
 | Chat Service | `ChatService.Api` | 5101 |
@@ -54,7 +55,7 @@ The Aspire dashboard opens automatically and shows every resource, its endpoint,
 The suite is a black box: it reaches a running platform over HTTP only, starts nothing and references no project, so it builds from this repository alone, on packages of nuget.org. Its addresses come from `E2E_*` env vars:
 
 - **The local stack** (`dotnet run` on the AppHost) — the default: the fixed dev ports. A confirmation link comes from the request journal of the email provider's stub (`E2E_RESEND_STUB`, port 5400), as Resend would put it into the email.
-- **The platform's compose release** (`tbgp-deploy`), through its edge: `E2E_USER_BFF=http://localhost`, `E2E_ADMIN_BFF=http://admin.localhost`, `E2E_IDENTITY=http://auth.localhost`.
+- **The platform's compose release** (`tbgp-deploy`), through its edge: `E2E_USER_BFF=http://localhost`, `E2E_ADMIN_BFF=http://admin.localhost`, `E2E_IDENTITY=http://auth.localhost`, and its port of the API documents, `E2E_API_DOCUMENTS=http://localhost:5343` — the local stack has no such port, and the suite's checks of it are skipped there.
 
 ```bash
 dotnet test tests/Platform.E2E.Tests     # the stack already running
@@ -71,15 +72,19 @@ released images — at the commit of this repository the release pins, so a new 
 
 ### Scenario catalog
 
-[`SCENARIOS.md`](SCENARIOS.md) lists what players, admins, the owner and the system do on the platform, step by step, with the endpoints, events and pushes behind each step and the tests that prove it; the journeys are the E2E tests above. `ScenarioMatrixTests` checks the catalog against the running local stack both ways — every operation of the services' and the BFFs' OpenAPI documents is in a step, and a step names only operations, events and pushes that exist; a journey names a test of the E2E suite. It needs the local stack: in Production the processes publish no API document.
+[`SCENARIOS.md`](SCENARIOS.md) lists what players, admins, the owner and the system do on the platform, step by step, with the endpoints, events and pushes behind each step and the tests that prove it; the journeys are the E2E tests above. `ScenarioMatrixTests` checks the catalog against the running local stack both ways — every operation of the services' and the BFFs' OpenAPI documents is in a step — a BFF's own and every one it proxies, which a step's app calls name — and a step names only operations, operator's commands, events and pushes that exist; a journey names a test of the E2E suite. It needs the local stack: it reads each process's document on the process's own port, which only the local stack publishes.
 
 ### The release against this stack
 
-`ComposeSyncTests` needs no stack: it builds the AppHost's model without starting it and holds the platform's compose release (`../tbgp-deploy`, checked out beside this repository) to it — the infrastructure's images at the same tags and with the same environment (the credentials aside: files there, throwaway variables here), and each process with the very keys the AppHost gives it, from its environment file and its variables in the compose file together, both ways (the values aside; none given by both; only the edge's trust, `ForwardedHeaders`, is the release's alone), every process with the shared .NET environment (Production, the processor count) — YAML's merge keys read as Compose reads them. It holds the access tokens' local lifetime, in the AppHost and in the release's environment on localhost, to the one the E2E suite waits out.
+`ComposeSyncTests` needs no stack: it builds the AppHost's model without starting it and holds the platform's compose release (`../tbgp-deploy`, checked out beside this repository) to it — the infrastructure's images at the same tags and with the same environment (the credentials aside: files there, throwaway variables here), and each process with the very keys the AppHost gives it, from its environment file and its variables in the compose file together, both ways (the values aside; none given by both; only the edge's trust, `ForwardedHeaders`, is the release's alone), every process with the shared .NET environment (Production, the processor count) — YAML's merge keys read as Compose reads them. It holds the access tokens' local lifetime, in the AppHost and in the release's environment on localhost, to the one the E2E suite waits out, and Garage's file — the one the AppHost mounts — to the release's, key by key (the RPC secret aside). `LocalStackPortsTests`, no stack needed either, holds every port of the local stack pinned.
 
 ```bash
-dotnet test tests/Platform.Consistency.Tests --filter "FullyQualifiedName~ComposeSyncTests"   # no stack
+dotnet test tests/Platform.Consistency.Tests --filter "FullyQualifiedName!~ScenarioMatrixTests"   # all but the matrix: no stack
 # the scenario matrix: build before the local stack starts — it builds the services, whose files the running stack holds
 dotnet build tests/Platform.Consistency.Tests
 dotnet test tests/Platform.Consistency.Tests --no-build
 ```
+
+## License
+
+AGPLv3

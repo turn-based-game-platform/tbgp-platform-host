@@ -21,6 +21,12 @@ public static class TestConfig
     public static string ResendStubBaseUrl => Env("E2E_RESEND_STUB", "http://localhost:5400");
 
     /// <summary>
+    /// The edge's port of the processes' API documents (its host aside: each process has its own there), or null — the
+    /// local stack has no edge, and its processes publish their documents on their own ports.
+    /// </summary>
+    public static string? ApiDocumentsBaseUrl => Environment.GetEnvironmentVariable("E2E_API_DOCUMENTS") is { Length: > 0 } url ? url : null;
+
+    /// <summary>
     /// How long an access token of the platform under test lives: the local stack's and the localhost release's
     /// lifetime, which the consistency checks hold equal to this, so a wait past it outlives a token for certain.
     /// </summary>
