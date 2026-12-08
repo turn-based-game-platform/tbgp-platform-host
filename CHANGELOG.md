@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-08
+
+The local stack and the E2E suite that check the platform's release 0.4.5.
+
 ### Added
 
 - **The local stack sets Seq up as the release does:** the AppHost runs the release's one-shot setup of Seq on its
