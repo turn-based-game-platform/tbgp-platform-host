@@ -59,7 +59,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The web utilities are no longer pinned:** the consistency checks pinned `Microsoft.AspNetCore.WebUtilities` at its
   patched 10.0.15, as the Identity Service did, against the older version its email provider's SDK pulled; the SDK now
   takes the patched one itself.
-- **Platform.Shared.Build 1.39.0**, past 1.36.0: the AppHost and the consistency checks build under the checks of the
+- **Platform.Shared.Build 1.39.1**, past 1.36.0: the AppHost and the consistency checks build under the checks of the
   libraries' release that ships a process's spans and metrics, and the services they reference run on it. The E2E
   suite's copy of the checks' rules is the same; of the targets' rule it applies itself, a project that ships no package
   leaves a member's parameters undescribed too, so the suite turns that check off as well.

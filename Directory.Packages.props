@@ -9,7 +9,7 @@
        token, and the package lives in the libraries' feed — it takes the same rules the SDK itself has in its project
        file. -->
   <ItemGroup>
-    <GlobalPackageReference Include="Platform.Shared.Build" Version="1.39.0" Condition="'$(MSBuildProjectName)' != 'Platform.E2E.Tests'" />
+    <GlobalPackageReference Include="Platform.Shared.Build" Version="1.39.1" Condition="'$(MSBuildProjectName)' != 'Platform.E2E.Tests'" />
   </ItemGroup>
 
   <ItemGroup>
