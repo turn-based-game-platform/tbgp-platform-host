@@ -53,6 +53,9 @@ var storage = builder.AddContainer("storage", "dxflrs/garage", "v2.5.0")
     .WithArgs("/garage", "server", "--single-node", "--default-access-key")
     .WithEnvironment("GARAGE_DEFAULT_ACCESS_KEY", StorageAccessKey)
     .WithEnvironment("GARAGE_DEFAULT_SECRET_KEY", StorageSecretKey)
+    // As the release logs it: Garage's lines at INFO, but the two modules a health probe goes through at WARN, plain text.
+    .WithEnvironment("RUST_LOG", "garage=info,garage_net=warn,garage_api_admin=warn")
+    .WithEnvironment("NO_COLOR", "1")
     .WithHttpEndpoint(port: 9000, targetPort: 3900, name: "s3")
     .WithVolume("garage-data", "/var/lib/garage");
 
