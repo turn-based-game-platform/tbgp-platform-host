@@ -9,7 +9,7 @@
        token, and the package lives in the libraries' feed — it takes the same rules the SDK itself has in its project
        file. -->
   <ItemGroup>
-    <GlobalPackageReference Include="Platform.Shared.Build" Version="1.39.1" Condition="'$(MSBuildProjectName)' != 'Platform.E2E.Tests'" />
+    <GlobalPackageReference Include="Platform.Shared.Build" Version="1.39.2" Condition="'$(MSBuildProjectName)' != 'Platform.E2E.Tests'" />
   </ItemGroup>
 
   <ItemGroup>
@@ -27,7 +27,7 @@
     <PackageVersion Include="NUnit" Version="4.3.2" />
     <PackageVersion Include="NUnit3TestAdapter" Version="4.6.0" />
     <PackageVersion Include="FluentAssertions" Version="7.2.2" />
-    <PackageVersion Include="Microsoft.AspNetCore.SignalR.Client" Version="10.0.15" />
+    <PackageVersion Include="Microsoft.AspNetCore.SignalR.Client" Version="10.0.16" />
     <PackageVersion Include="Serilog" Version="4.4.0" />
     <PackageVersion Include="Serilog.Sinks.Console" Version="6.1.1" />
     <!-- Reads the tables of the scenario catalog -->

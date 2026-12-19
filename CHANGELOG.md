@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-19
+
+The local stack and the E2E suite that check the platform's release 0.4.6.
+
+### Security
+
+- **On the .NET security servicing release 10.0.16** (from 10.0.15; CVE-2026-128145, a denial of service): the shared
+  checks 1.39.2, the SignalR client 10.0.16, the SDK 10.0.405.
+
+### Changed
+
+- **The local object storage logs as the release's:** Garage's lines at Information, but not the connection and the
+  two admin requests of every health probe; plain text, no colour codes.
+
 ## [0.6.0] - 2026-12-08
 
 The local stack and the E2E suite that check the platform's release 0.4.5.
