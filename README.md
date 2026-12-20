@@ -31,6 +31,10 @@ Local development orchestrator for the Turn-Based Game Platform. Uses **.NET Asp
 
 - the .NET SDK `global.json` names (10.0.405, or a later patch of its band)
 - Docker (running)
+- the service repositories checked out beside this one (`../tbgp-*`)
+- a classic GitHub token with `read:packages`: the platform's packages come from GitHub Packages, which asks for one
+  even for a public package — [how to give it](https://github.com/turn-based-game-platform/tbgp-deploy#build-a-service-from-source)
+  (the E2E suite alone needs none: its packages come from nuget.org)
 
 ## Run
 
