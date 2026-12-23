@@ -34,7 +34,7 @@ The machine reads these columns strictly; a cell it cannot read fails the check,
 | Served by | `service METHOD /path`, one per line (`<br>`), or a command an operator runs the service's program with, `service --flag`; `—` for none. Services: `identity`, `chat`, `game`, `notification`, `user-bff`, `admin-bff`. Paths as the OpenAPI document writes them |
 | Events → pushes | `SomethingEvent → OnPush, OnPush`, one event per line; an event with no push is written alone; `—` for none |
 | Proven by | test class names separated by `;`; `—` for none. A `done` step names at least one |
-| Status | `done` — works today and is tested; otherwise the release that brings it (`0.4.3`) |
+| Status | `done` — works today and is tested; otherwise the release that brings it, by its name (`Lobby`) |
 | Steps (journeys) | action IDs separated by `→` |
 | E2E test (journeys) | `Class.Method` of the E2E suite |
 
@@ -68,7 +68,7 @@ The machine reads these columns strictly; a cell it cannot read fails the check,
 | PLR-06 | Player | Upload an avatar | Signed in | user-bff `PUT /api/players/me/avatar` | identity PUT /players/me/avatar | — | AvatarUploadTests; RequestBodyLimitTests; BodyLimitSyncTests; AvatarScenarioTests | done |
 | PLR-07 | Player | See an avatar in the size the screen needs (64, 128, 256), kept by the browser for good at its version | Signed in, an avatar uploaded | user-bff `GET /avatars/{id}` (an `<img>`: no `X-CSRF`) | identity GET /players/{id}/avatar | — | AvatarUploadTests; BffAccessTests; AvatarScenarioTests | done |
 | PLR-08 | Player | Deactivate own account | Signed in, not the owner | user-bff `DELETE /api/accounts/me` | identity DELETE /accounts/me | AccountDeactivatedEvent | PlayerEndpointsTests; AccessEndingEventsTests; BanScenarioTests | done |
-| PLR-09 | Player | Block another player: no messages or invites from them | Signed in | — | — | — | — | 0.6.0 |
+| PLR-09 | Player | Block another player: no messages or invites from them | Signed in | — | — | — | — | Opening |
 | PLR-10 | Player | Set own display name (optional, any language) or clear it | Signed in | user-bff `PUT /api/players/me/display-name` | identity PUT /players/me/display-name | — | PlayerEndpointsTests | done |
 | CHAT-01 | Player | Start a conversation with another player, or reopen it | Signed in | user-bff `POST /api/conversations` | chat POST /conversations | — | FindOrCreateRaceTests; ChatDialogScenarioTests | done |
 | CHAT-02 | Player | List own conversations | Signed in | user-bff `GET /api/conversations` | chat GET /conversations | — | ChatQueryTests | done |
@@ -86,8 +86,8 @@ The machine reads these columns strictly; a cell it cannot read fails the check,
 | GAME-03 | Player | Place own setup; the last one placed starts the game | A participant of a game with a setup phase | user-bff `POST /api/sessions/{id}/setup` | game POST /sessions/{id}/setup | GameSessionStartedEvent → OnSessionStarted, OnAdminFeedUpdated | GameEndpointsTests; GameBusinessLogTests | done |
 | GAME-04 | Player | Make a turn | Own turn | user-bff `POST /api/sessions/{id}/turns` | game POST /sessions/{id}/turns | GameTurnMadeEvent → OnGameStateChanged, OnAdminFeedUpdated | GameEndpointsTests; GameConsumersTests; QuickGameScenarioTests | done |
 | GAME-05 | Player | Make the turn that ends the game | Own turn | user-bff `POST /api/sessions/{id}/turns` | game POST /sessions/{id}/turns | GameSessionFinishedEvent → OnSessionFinished, OnAdminFeedUpdated<br>GameTurnMadeEvent → OnGameStateChanged, OnAdminFeedUpdated | GameEndpointsTests; GameConsumersTests; QuickGameScenarioTests | done |
-| GAME-06 | Player | Play a real game (tic-tac-toe, battleship, reversi) to its end through the platform; an invite starts only the stub game today | Two players in a conversation | — | — | — | — | 0.7.0 |
-| GAME-07 | System | End a game whose player let the turn time run out | A game in progress | — | — | — | — | 0.7.0 |
+| GAME-06 | Player | Play a real game (tic-tac-toe, battleship, reversi) to its end through the platform; an invite starts only the stub game today | Two players in a conversation | — | — | — | — | First game |
+| GAME-07 | System | End a game whose player let the turn time run out | A game in progress | — | — | — | — | Lobby |
 | ADM-01 | Admin | Find accounts in the registry | An admin session | admin-bff `GET /api/admin/accounts` | identity GET /admin/accounts | — | AdminPlayersTests; OwnerAndAdminsScenarioTests | done |
 | ADM-02 | Admin | Ban a player | The player is not an admin or the owner | admin-bff `POST /api/admin/accounts/{id}/ban` | identity POST /admin/accounts/{id}/ban | UserBannedEvent → OnAdminFeedUpdated | PlayerEndpointsTests; AdminPlayersTests; OneIdentityTests; BanScenarioTests | done |
 | ADM-03 | Player | Learn at once of own ban: the push reaches each of the banned player's own connections before it closes | Signed in, connected to live updates | Nothing: the hub pushes it on the player's connection (user-bff `GET /hubs/notifications`) | notification GET /hubs/notifications | UserBannedEvent → OnUserBanned | OneIdentityTests; PushEventIdTests; AccountAccessEndedConsumerTests; BanScenarioTests | done |
@@ -96,7 +96,7 @@ The machine reads these columns strictly; a cell it cannot read fails the check,
 | ADM-06 | Admin | Reactivate a player | The player is deactivated | admin-bff `POST /api/admin/accounts/{id}/reactivate` | identity POST /admin/accounts/{id}/reactivate | — | PlayerEndpointsTests; OwnerAndAdminsTests | done |
 | ADM-07 | Admin | Read any conversation, deleted messages included | An admin session | admin-bff `GET /api/admin/conversations/{id}/messages` | chat GET /admin/conversations/{id}/messages | — | ChatEndpointsTests; ChatListTests; ChatDialogScenarioTests | done |
 | ADM-08 | Admin | Post a system message to a conversation; its participants see it when they next read the conversation | An admin session | admin-bff `POST /api/admin/conversations/{id}/broadcast` | chat POST /admin/conversations/{id}/broadcast | SystemBroadcastSentEvent → OnAdminFeedUpdated | ChatEndpointsTests; ChatBusinessLogTests | done |
-| ADM-09 | Player | See an admin's system message live | A participant, connected to live updates | — | — | SystemBroadcastSentEvent → OnSystemBroadcast | — | 0.6.0 |
+| ADM-09 | Player | See an admin's system message live | A participant, connected to live updates | — | — | SystemBroadcastSentEvent → OnSystemBroadcast | — | Groups |
 | ADM-10 | Admin | Browse every game session | An admin session | admin-bff `GET /api/admin/sessions` | game GET /admin/sessions | — | GameEndpointsTests; GameListTests | done |
 | ADM-11 | Admin | Read a game's history | An admin session | admin-bff `GET /api/admin/sessions/{id}/history` | game GET /admin/sessions/{id}/history | — | GameListTests; AdminJourneyScenarioTests | done |
 | ADM-12 | Admin | End a game with a verdict (a win, a draw or no result) | A game not finished | admin-bff `POST /api/admin/sessions/{id}/force-finish` | game POST /admin/sessions/{id}/force-finish | GameSessionFinishedEvent → OnSessionFinished, OnAdminFeedUpdated | ForceFinishEndpointTests; GameBusinessLogTests; AdminJourneyScenarioTests | done |

@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **The scenario catalog names a later release, not its number:** a release gets its number when the work on it starts,
+  so a step not done yet names the release that brings it (`Lobby`); the matrix takes the known names alone.
+
 ### Security
 
 - **`YamlDotNet` 18.1.2** (from 18.1.0; CVE-2026-142212, a stack exhausted by a node's recursive hashing): the
