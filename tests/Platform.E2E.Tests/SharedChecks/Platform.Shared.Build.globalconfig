@@ -25,7 +25,19 @@ dotnet_diagnostic.CA2254.severity = error
 # A banned API (the lists beside this file).
 dotnet_diagnostic.RS0030.severity = error
 
+# The C# style: a namespace file-scoped, every statement's body in braces.
+csharp_style_namespace_declarations = file_scoped:error
+csharp_prefer_braces = true:error
+
+# Suggested, never an error: var where the type is a keyword or plain to see, a primary constructor where it can be.
+csharp_style_var_for_built_in_types = true:suggestion
+csharp_style_var_when_type_is_apparent = true:suggestion
+csharp_style_prefer_primary_constructors = true:suggestion
+
 # Off - with the reason.
+
+# An await needs no ConfigureAwait: the platform runs on ASP.NET Core, which has no synchronization context.
+dotnet_diagnostic.CA2007.severity = none
 
 # "Shared" is a keyword of Visual Basic; the platform is C# only.
 dotnet_diagnostic.CA1716.severity = none

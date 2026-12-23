@@ -4,12 +4,12 @@
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
   </PropertyGroup>
 
-  <!-- The platform's shared checks hold the AppHost and the consistency checks: analyzers as errors, the banned APIs, the
-       reference checks, the audit of vulnerable packages. Not the E2E suite: it builds from nuget.org alone, without a
-       token, and the package lives in the libraries' feed — it takes the same rules the SDK itself has in its project
-       file. -->
+  <!-- The platform's shared checks hold the AppHost and the consistency checks: analyzers as errors, the C# style, the
+       banned APIs, the reference checks, the audit of vulnerable packages. Not the E2E suite: it builds from nuget.org
+       alone, without a token, and the package lives in the libraries' feed — it takes the same rules the SDK itself has
+       in its project file. -->
   <ItemGroup>
-    <GlobalPackageReference Include="Platform.Shared.Build" Version="1.39.2" Condition="'$(MSBuildProjectName)' != 'Platform.E2E.Tests'" />
+    <GlobalPackageReference Include="Platform.Shared.Build" Version="1.40.0" Condition="'$(MSBuildProjectName)' != 'Platform.E2E.Tests'" />
   </ItemGroup>
 
   <ItemGroup>
