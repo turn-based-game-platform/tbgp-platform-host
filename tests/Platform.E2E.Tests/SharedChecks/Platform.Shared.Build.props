@@ -15,14 +15,11 @@
     <!-- A warning is an error, locally as in a pipeline: nothing is left "for later". -->
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
 
-    <!-- The package manager's audit of vulnerable packages, transitive ones included: a known vulnerability of any
-         severity fails the restore. An audit that could not run (no source answered) stays a warning. -->
-    <NuGetAudit>true</NuGetAudit>
-    <NuGetAuditMode>all</NuGetAuditMode>
-    <NuGetAuditLevel>low</NuGetAuditLevel>
+    <!-- The audit of vulnerable packages and the central versions are a restore's settings, and NuGet's restore reads no
+         package's props: the repository's Directory.Packages.props sets them (the targets check it does). Where these
+         files are read at restore too (the libraries import them from their source), an audit that could not run - no
+         source answered - stays a warning. -->
     <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1900</WarningsNotAsErrors>
-    <!-- A package's version is the one Directory.Packages.props names: no project overrides it. -->
-    <CentralPackageVersionOverrideEnabled>false</CentralPackageVersionOverrideEnabled>
 
     <!-- The secret scanner's text rules, which a pipeline step reads from the restored package. -->
     <PlatformGitleaksConfig>$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)', '..', 'gitleaks', 'platform.toml'))</PlatformGitleaksConfig>
