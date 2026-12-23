@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- **`YamlDotNet` 18.1.2** (from 18.1.0; CVE-2026-142212, a stack exhausted by a node's recursive hashing): the
+  consistency checks read the platform release's compose file with it, and the AppHost's Aspire takes it
+  transitively — the version's pin carries both.
+
 ### Dependencies
 
 - **The shared checks 1.40.0**, past 1.39.2: the C# style comes with them — a namespace file-scoped and every
