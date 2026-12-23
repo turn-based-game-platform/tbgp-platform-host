@@ -4,12 +4,23 @@
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
   </PropertyGroup>
 
+  <!-- The shared checks' settings a restore must see: NuGet's restore reads no package's props, so they are the
+       repository's, the same text in every one, and the package's build checks them. A vulnerable package, transitive
+       ones too, fails the restore; no project overrides a central version. -->
+  <PropertyGroup>
+    <NuGetAudit>true</NuGetAudit>
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <NuGetAuditLevel>low</NuGetAuditLevel>
+    <WarningsAsErrors>$(WarningsAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsAsErrors>
+    <CentralPackageVersionOverrideEnabled>false</CentralPackageVersionOverrideEnabled>
+  </PropertyGroup>
+
   <!-- The platform's shared checks hold the AppHost and the consistency checks: analyzers as errors, the C# style, the
        banned APIs, the reference checks, the audit of vulnerable packages. Not the E2E suite: it builds from nuget.org
        alone, without a token, and the package lives in the libraries' feed — it takes the same rules the SDK itself has
        in its project file. -->
   <ItemGroup>
-    <GlobalPackageReference Include="Platform.Shared.Build" Version="1.40.0" Condition="'$(MSBuildProjectName)' != 'Platform.E2E.Tests'" />
+    <GlobalPackageReference Include="Platform.Shared.Build" Version="1.41.0" Condition="'$(MSBuildProjectName)' != 'Platform.E2E.Tests'" />
   </ItemGroup>
 
   <ItemGroup>
