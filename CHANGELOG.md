@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- **`YamlDotNet` 18.1.2** (from 18.1.0; CVE-2026-142212, a stack exhausted by a node's recursive hashing): the
+  consistency checks read the platform release's compose file with it, and the AppHost's Aspire takes it
+  transitively — the version's pin carries both.
+
+### Dependencies
+
+- **The shared checks 1.40.0**, past 1.39.2: the C# style comes with them — a namespace file-scoped and every
+  statement's body in braces are errors, `var` and a primary constructor are suggested — where `.editorconfig` held it
+  so far; the E2E suite's copy of their rules is the new package's. The code is the same.
+
 ## [0.6.1] - 2026-12-19
 
 The local stack and the E2E suite that check the platform's release 0.4.6.

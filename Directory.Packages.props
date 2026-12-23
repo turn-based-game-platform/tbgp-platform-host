@@ -4,12 +4,12 @@
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
   </PropertyGroup>
 
-  <!-- The platform's shared checks hold the AppHost and the consistency checks: analyzers as errors, the banned APIs, the
-       reference checks, the audit of vulnerable packages. Not the E2E suite: it builds from nuget.org alone, without a
-       token, and the package lives in the libraries' feed — it takes the same rules the SDK itself has in its project
-       file. -->
+  <!-- The platform's shared checks hold the AppHost and the consistency checks: analyzers as errors, the C# style, the
+       banned APIs, the reference checks, the audit of vulnerable packages. Not the E2E suite: it builds from nuget.org
+       alone, without a token, and the package lives in the libraries' feed — it takes the same rules the SDK itself has
+       in its project file. -->
   <ItemGroup>
-    <GlobalPackageReference Include="Platform.Shared.Build" Version="1.39.2" Condition="'$(MSBuildProjectName)' != 'Platform.E2E.Tests'" />
+    <GlobalPackageReference Include="Platform.Shared.Build" Version="1.40.0" Condition="'$(MSBuildProjectName)' != 'Platform.E2E.Tests'" />
   </ItemGroup>
 
   <ItemGroup>
@@ -32,7 +32,8 @@
     <PackageVersion Include="Serilog.Sinks.Console" Version="6.1.1" />
     <!-- Reads the tables of the scenario catalog -->
     <PackageVersion Include="Markdig" Version="1.6.0" />
-    <!-- Reads the platform release's compose file: the version Aspire.Hosting itself runs on -->
-    <PackageVersion Include="YamlDotNet" Version="18.1.0" />
+    <!-- Reads the platform release's compose file. Past 18.1.0, the version Aspire.Hosting names: its recursive hashing
+         of a node could exhaust the stack (GHSA-r5w3-c3gf-w53h); the transitive pin takes the AppHost there too -->
+    <PackageVersion Include="YamlDotNet" Version="18.1.2" />
   </ItemGroup>
 </Project>
