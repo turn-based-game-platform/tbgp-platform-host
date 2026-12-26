@@ -231,4 +231,15 @@ identity
     .WithEnvironment("DataProtection__Certificate", File.ReadAllText(Path.Combine(localKeys, "key-ring-certificate.pem")))
     .WithEnvironment("DataProtection__CertificateKey", File.ReadAllText(Path.Combine(localKeys, "key-ring-certificate-key.pem")));
 
+// ---------------------------------------------------------------------------
+// Web apps.
+// ---------------------------------------------------------------------------
+
+// The player's web app from its sources, by Vite, a change of them shown at once; the release runs its image. It calls
+// nothing yet, so it waits for nothing. The packages come as its lockfile names them: a start never changes it.
+builder.AddViteApp("user-web-app", Path.GetFullPath(Path.Combine(
+        builder.AppHostDirectory, "..", "..", "..", "tbgp-frontend", "apps", "user")))
+    .WithPnpm(installArgs: ["--frozen-lockfile"])
+    .WithEndpoint("http", endpoint => endpoint.Port = 5473);
+
 builder.Build().Run();
