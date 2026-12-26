@@ -62,8 +62,12 @@ public sealed class ScenarioCatalog
 
     private static readonly HashSet<string> Actors = ["Player", "Admin", "Owner", "System"];
 
+    // A step works today or names the release that brings it: a later release has a name, its number comes when the work
+    // on it starts.
+    private static readonly HashSet<string> Statuses =
+        [DoneStatus, "Account", "Chat", "First game", "Analytics", "Games", "In touch", "Groups", "Lobby", "Admin panel", "Opening", "Progression"];
+
     private static readonly Regex IdPattern = new(@"^[A-Z]+-\d{2}$", RegexOptions.Compiled);
-    private static readonly Regex StatusPattern = new(@"^(done|\d+\.\d+\.\d+)$", RegexOptions.Compiled);
     private static readonly Regex EndpointPattern = new(@"^(?<service>[a-z][a-z-]*) (?<method>GET|POST|PUT|PATCH|DELETE) (?<path>/\S*)$", RegexOptions.Compiled);
     private static readonly Regex CommandPattern = new(@"^(?<service>[a-z][a-z-]*) (?<flag>--[a-z][a-z-]*)$", RegexOptions.Compiled);
 
@@ -112,7 +116,7 @@ public sealed class ScenarioCatalog
         Check(IdPattern.IsMatch(id), id, "ID", id, problems);
         Check(Actors.Contains(cells[1]), id, "Actor", cells[1], problems);
         var status = cells[8];
-        Check(StatusPattern.IsMatch(status), id, "Status", status, problems);
+        Check(Statuses.Contains(status), id, "Status", status, problems);
 
         var calls = CallPattern.Matches(cells[4])
             .Select(match => new Endpoint(match.Groups["service"].Value, match.Groups["method"].Value, match.Groups["path"].Value))
@@ -176,7 +180,7 @@ public sealed class ScenarioCatalog
         }
 
         Check(TestPattern.IsMatch(cells[3]), id, "E2E test", cells[3], problems);
-        Check(StatusPattern.IsMatch(cells[4]), id, "Status", cells[4], problems);
+        Check(Statuses.Contains(cells[4]), id, "Status", cells[4], problems);
         return new JourneyRow(id, steps, cells[3], cells[4]);
     }
 
