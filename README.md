@@ -26,11 +26,13 @@ Local development orchestrator for the Turn-Based Game Platform. Uses **.NET Asp
 | Notification Service | `NotificationService.Api` | 5103 |
 | User BFF | `UserBffService.Api` | 5200 |
 | Admin BFF | `AdminBffService.Api` | 5300 |
+| The player's web app | `tbgp-frontend`, `apps/user` (Vite) | 5473 |
 
 ## Prerequisites
 
 - the .NET SDK `global.json` names (10.0.405, or a later patch of its band)
 - Docker (running)
+- Node.js and pnpm of the versions `../tbgp-frontend` names, for the web app alone: without them the rest of the stack runs
 - the service repositories checked out beside this one (`../tbgp-*`)
 - a classic GitHub token with `read:packages`: the platform's packages come from GitHub Packages, which asks for one
   even for a public package — [how to give it](https://github.com/turn-based-game-platform/tbgp-deploy#build-a-service-from-source)
@@ -50,7 +52,7 @@ The Aspire dashboard opens automatically and shows every resource, its endpoint,
 - Credentials are dev-only (PostgreSQL `dev`, RabbitMQ `guest`, Garage's local access key) and pinned.
 - The environment a deployment's environment file gives a service, the AppHost gives as environment variables under the same keys: chat and game get their database and Redis, notification its database, as connection strings, and the broker (`RabbitMQ__Host`), the identity provider (`Auth__Authority`) and Seq (`Serilog__WriteTo__Seq__*`) from the stack's own resources. Both BFFs get Redis as a connection string, and the services behind them (`Bff__IdentityUrl`, `Bff__ChatUrl`, `Bff__GameUrl`, `Bff__NotificationUrl`; the admin BFF's `Bff__UserBffUrl`), the identity provider (`Bff__Authority`), their own public addresses of the sign-in's return and of the return once the Identity Service ended its sign-in (`Bff__RedirectUri`, `Bff__PostLogoutRedirectUri`, from their own endpoint — local and plain http, so their cookies are not `Secure`), the local client secret (`Bff__ClientSecret`), the broker (`RabbitMQ__Host`: the Identity Service's events that end an account's sessions; they wait for it), Seq and the platform's version, `Platform__Version=local` (the release's compose file gives its own). The Identity Service gets its database and Redis as connection strings, the broker, the object storage (`ObjectStorage__*`: Garage's address, its region and the local key; the service creates its bucket itself), the email provider (`Resend__*`: the address of its stub — a WireMock.Net container on port 5400 answering by the mappings the Identity Service keeps for its own tests, mounted from `../tbgp-identity-service/stubs/resend/mappings` — and the one key the stub accepts), a neutral brand for its pages (`Branding__Name`), Seq, the local owner, the player app's address (`Auth__DefaultReturnUrl`) and its own public address (`Auth__PublicAddress` — the issuer of its tokens and the base of the confirmation link), the BFFs' clients (`Clients__UserBff__*`, `Clients__AdminBff__*`: the return addresses and the secret each BFF gets too), the keys of its tokens (`Auth__Keys__Signing`, `Auth__Keys__Encryption`) and the certificate its Data Protection keys are encrypted under in its database (`DataProtection__Certificate`, `DataProtection__CertificateKey`) — the local stack's throwaway RSA keys and self-signed certificate, committed in `src/TurnBasedGame.AppHost/LocalKeys/` like the other local credentials: the same at every start, so the codes, refresh tokens, sign-in cookies and emailed links it issued stay readable.
 - Two settings of the Identity Service's behaviour differ here, given under their keys too: its attempt limits per address are lifted (`Auth__SignInLimit__PermitLimit`, `Auth__RegistrationLimit__PermitLimit` — every local player comes from one address), and its access tokens live 75 seconds (`Auth__AccessTokenLifetime`, 5 minutes elsewhere — long enough for the BFFs' refresh window, short enough for the E2E suite to wait one out). The release's environment on localhost says the same.
-- The web apps are not wired in yet — they are added once their projects exist.
+- The player's web app runs from its sources by Vite, a change of them shown at once; the release runs its image. The admin's web app comes with its first page.
 
 ## E2E regression tests
 
