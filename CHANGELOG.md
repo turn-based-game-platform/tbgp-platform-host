@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **The player's web app runs in the local stack,** from its sources by Vite (port 5473); a check holds that every
+  service of the release runs here, its way in aside.
+
 ### Changed
 
 - **The scenario catalog names a later release, not its number:** a release gets its number when the work on it starts,

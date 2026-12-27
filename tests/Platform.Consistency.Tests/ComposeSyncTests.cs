@@ -58,6 +58,24 @@ public sealed class ComposeSyncTests
         ("ForwardedHeaders:", "the release's edge is the one proxy the processes trust; the local stack has none"),
     ];
 
+    // The release's way in, which the local stack has none of: its processes are reached on ports of their own.
+    private static readonly string[] WayIn = ["nginx", "cloudflared"];
+
+    // What only the release ran would be met first where it is deployed, never while it is developed.
+    [Test]
+    public async Task TheReleasesServices_ShouldRunInTheLocalStack()
+    {
+        await using var builder = await DistributedApplicationTestingBuilder.CreateAsync<Projects.TurnBasedGame_AppHost>();
+        var local = builder.Resources.Select(resource => resource.Name).ToHashSet(StringComparer.Ordinal);
+
+        Entries(ComposeServices())
+            .Select(service => service.Key)
+            .Except(WayIn)
+            .Where(service => !local.Contains(service))
+            .Select(service => $"{service}: the release runs it, the local stack does not")
+            .ShouldBeNone();
+    }
+
     [Test]
     public async Task TheReleasesInfrastructure_ShouldRunTheLocalStacksImages()
     {
